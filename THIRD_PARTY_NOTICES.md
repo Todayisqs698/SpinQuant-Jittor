@@ -16,6 +16,8 @@
      - `scripts/run_stage_s3_ppl_benchmark.py`
      - `scripts/run_stage_s5b1_zeroshot_align.py`
      - `scripts/run_stage_s5b2_1b_zeroshot.py`
+     - `scripts/run_stage_s5c_precheck.py`
+     - `scripts/run_stage_s5d_3b_ppl_benchmark.py`
      - `tests/test_stage_s1a_fwht.py`
      - `tests/test_stage_s1b_rotation_equiv.py`
      - `tests/test_stage_s1c_quant.py`
@@ -34,7 +36,7 @@
 
 | 资产 | 来源 | 原始许可证 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **Meta Llama-3.2-1B** | `meta-llama/Llama-3.2-1B` / `LLM-Research/Llama-3.2-1B` | **Llama 3.2 Community License Agreement** | 需由用户自行下载，不随本仓库分发 |
+| **Meta Llama-3.2-1B / 3B** | `meta-llama/Llama-3.2-1B`, `LLM-Research/Llama-3.2-1B`, `LLM-Research/Llama-3.2-3B` | **Llama 3.2 Community License Agreement** | 需由用户自行下载，不随本仓库分发 |
 | **WikiText-2 (`wikitext-2-raw-v1`)** | Salesforce / HuggingFace `wikitext` | **CC BY-SA 3.0** | 需由用户自行下载并生成本地 `.npy` 缓存 |
 
 ---

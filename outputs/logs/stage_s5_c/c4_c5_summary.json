@@ -1,0 +1,35 @@
+{
+  "model": "Llama-3.2-3B",
+  "pearson_r": 0.99726,
+  "mean_abs_loss_diff": 0.006562,
+  "jittor": {
+    "step1_loss": 2.370981,
+    "step100_loss": 2.286125,
+    "first10_mean": 2.244591,
+    "last10_mean": 2.147459,
+    "min_loss": 1.821166,
+    "min_step": 46,
+    "final_r1_ortho": 2.571e-05,
+    "final_r2_max_ortho": 4.1128e-06,
+    "total_qr_hits": 20,
+    "total_min": 37.85,
+    "peak_vram_mib": 16939.0,
+    "peak_vram_source": "nvidia-smi",
+    "init_sha256": "8238a17414f920ba40828eb657a0bd7aa1cfc3679410abbdb4e19d623a44870b",
+    "final_sha256": "51ba4e5a2b7ae44c22177511c8d0cd3d8617071c0945597ea259453601b1af45"
+  },
+  "pytorch_ref": {
+    "step1_loss": 2.36702,
+    "step100_loss": 2.289052,
+    "first10_mean": 2.246919,
+    "last10_mean": 2.149899,
+    "min_loss": 1.837839,
+    "min_step": 46,
+    "final_r1_ortho": 5.0167e-05,
+    "final_r2_max_ortho": 7.6926e-06,
+    "total_min": 38.73,
+    "peak_vram_mib": 12043.9,
+    "peak_vram_source": "torch.cuda.max_memory_allocated",
+    "final_sha256": "67de0d7d32242e5b322780ef58926ccb2a46d87500e6c663e9be2e896a6e214d"
+  }
+}

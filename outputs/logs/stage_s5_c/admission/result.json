@@ -1,0 +1,129 @@
+{
+  "stage": "S5-C_C1_to_C3",
+  "status": "completed",
+  "model_dir": "/root/autodl-tmp/models/Llama-3.2-3B",
+  "started_at_utc": "2026-12-14T14:47:42Z",
+  "finished_at_utc": "2026-12-14T14:53:39Z",
+  "C1": {
+    "gate": "C1",
+    "status": "completed",
+    "result_state": "measured",
+    "config": {
+      "num_hidden_layers": 28,
+      "hidden_size": 3072,
+      "intermediate_size": 8192,
+      "num_attention_heads": 24,
+      "num_key_value_heads": 8,
+      "head_dim": 128,
+      "vocab_size": 128256
+    },
+    "safetensors_shards": [
+      {
+        "file": "model-00001-of-00002.safetensors",
+        "size_bytes": 4965799096,
+        "sha256": "584d8d3e3f82f7964955174dfe5e3b1cf117a9d859f022cfdf7fcb884856e002"
+      },
+      {
+        "file": "model-00002-of-00002.safetensors",
+        "size_bytes": 1459729952,
+        "sha256": "4719a04514ec2f060240711b7c33ab21187cac730ecaba3040b7a0fd95a9cefb"
+      }
+    ],
+    "load_report": {
+      "total_file_tensors": 254,
+      "total_model_tensors": 255,
+      "loaded_from_file": 254,
+      "tied_copied": [
+        "lm_head.weight <- copy(model.embed_tokens.weight)"
+      ],
+      "config_tie_word_embeddings_after_load": false,
+      "missing_keys": [],
+      "unexpected_keys": []
+    },
+    "logits_align_128tok": {
+      "rel_err": 1.7868338762674232e-06,
+      "cos_sim": 0.9999999999983806,
+      "max_abs_err": 7.2479248046875e-05,
+      "sqnr_db": 114.9583,
+      "top1_match_rate": 1.0
+    },
+    "fp32_ppl_jittor": {
+      "ppl": 10.261372,
+      "avg_nll": 2.328387,
+      "valid_tokens": 288511,
+      "num_chunks": 565,
+      "eval_sec": 67.15
+    },
+    "fp32_ppl_pytorch": {
+      "ppl": 10.261397,
+      "avg_nll": 2.328389,
+      "valid_tokens": 288511,
+      "eval_sec": 61.28
+    },
+    "abs_delta_ppl": 2.5e-05,
+    "jittor_peak_vram_mib": 14785.0,
+    "pytorch_peak_alloc_mib": 14388.2
+  },
+  "C2": {
+    "gate": "C2",
+    "status": "completed",
+    "result_state": "measured",
+    "seq_len": 2048,
+    "single_micro_loss": 2.547865,
+    "single_micro_sec": 24.78,
+    "vram_mib": 8139.0,
+    "vram_source": "nvidia-smi"
+  },
+  "C3": {
+    "gate": "C3",
+    "status": "completed",
+    "result_state": "measured",
+    "grad_accum": 8,
+    "seq_len": 2048,
+    "steps": [
+      {
+        "step": 1,
+        "mean_loss": 2.262936,
+        "step_sec": 22.19,
+        "vram_mib": 9489.0,
+        "r1_ortho_err": 1.2498302109021339e-05,
+        "r2_max_ortho_err": 1.518958065911053e-06
+      },
+      {
+        "step": 2,
+        "mean_loss": 2.1015,
+        "step_sec": 22.33,
+        "vram_mib": 8487.0,
+        "r1_ortho_err": 1.2934464497321276e-05,
+        "r2_max_ortho_err": 1.5541418228551877e-06
+      },
+      {
+        "step": 3,
+        "mean_loss": 2.387961,
+        "step_sec": 22.36,
+        "vram_mib": 8487.0,
+        "r1_ortho_err": 1.295343758240345e-05,
+        "r2_max_ortho_err": 1.5967232645120486e-06
+      },
+      {
+        "step": 4,
+        "mean_loss": 2.229853,
+        "step_sec": 22.38,
+        "vram_mib": 8487.0,
+        "r1_ortho_err": 1.2911236643351454e-05,
+        "r2_max_ortho_err": 1.6619951728557193e-06
+      },
+      {
+        "step": 5,
+        "mean_loss": 2.268801,
+        "step_sec": 22.39,
+        "vram_mib": 8487.0,
+        "r1_ortho_err": 1.3372245641535026e-05,
+        "r2_max_ortho_err": 1.6798850075313543e-06
+      }
+    ],
+    "total_5steps_sec": 113.02,
+    "mean_step_sec": 22.33,
+    "est_100steps_jittor_min": 37.22
+  }
+}

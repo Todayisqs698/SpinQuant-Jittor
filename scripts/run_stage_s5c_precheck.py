@@ -27,7 +27,7 @@ from transformers import AutoModelForCausalLM
 
 from spinquant_jittor.cayley_sgd import SGDG
 from spinquant_jittor.data_blocks import compute_file_sha256
-from spinquant_jittor.metrics import compute_all_metrics, compute_ortho_err
+from spinquant_jittor.metrics import compare_tensors, compute_ortho_err
 from spinquant_jittor.model.configuration import LlamaConfig
 from spinquant_jittor.model.modeling_llama import LlamaForCausalLM
 from spinquant_jittor.spinquant_model import SpinQuantLlamaForCausalLM, cross_entropy_causal_lm
@@ -81,7 +81,7 @@ def _eval_fp32_ppl_jittor(model: LlamaForCausalLM, token_ids: np.ndarray, seq_le
             if cur_len < 2:
                 continue
             ids_jt = jt.array(chunk.reshape(1, cur_len).astype(np.int32))
-            logits = model(ids_jt)
+            logits = model(ids_jt)["logits"]
             shift_logits = logits[0, :-1, :].float32()
             shift_labels = ids_jt[0, 1:]
             total_nll += float(jnn.cross_entropy_loss(shift_logits, shift_labels).item()) * (cur_len - 1)
@@ -140,7 +140,7 @@ def run_gate_c1(model_dir: Path, token_ids: np.ndarray) -> Dict[str, object]:
     # 前向 Logits 对齐（128 tokens）
     sample_ids = token_ids[:128].reshape(1, 128)
     with jt.no_grad():
-        logits_jt = model_jt(jt.array(sample_ids.astype(np.int32))).numpy()
+        logits_jt = model_jt(jt.array(sample_ids.astype(np.int32)))["logits"].numpy()
     ppl_jt = _eval_fp32_ppl_jittor(model_jt, token_ids)
     jt_vram = query_nvidia_smi_vram_mib()
     del model_jt
@@ -160,12 +160,12 @@ def run_gate_c1(model_dir: Path, token_ids: np.ndarray) -> Dict[str, object]:
     del model_pt
     torch.cuda.empty_cache()
 
-    metrics = compute_all_metrics(logits_pt, logits_jt)
+    metrics = compare_tensors(logits_pt, logits_jt)
     top1_match = float(np.mean(np.argmax(logits_pt, axis=-1) == np.argmax(logits_jt, axis=-1)))
     delta_ppl = abs(float(ppl_jt["ppl"]) - float(ppl_pt["ppl"]))
     print(
         f"[C1_DONE] shards={len(shards)} | file_tensors={len(raw_tensors)} | CosSim={metrics['cos_sim']:.8f} | "
-        f"RelErr={metrics['rel_l2_err']:.3e} | SQNR={metrics['sqnr_db']:.2f}dB | Top1={top1_match*100:.2f}% | "
+        f"RelErr={metrics['rel_err']:.3e} | SQNR={metrics['sqnr_db']:.2f}dB | Top1={top1_match*100:.2f}% | "
         f"PPL JT={ppl_jt['ppl']} vs PT={ppl_pt['ppl']} (|Δ|={delta_ppl:.6f})",
         flush=True,
     )

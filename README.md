@@ -173,6 +173,29 @@ python scripts/run_stage_s3_ppl_benchmark.py --model-dir "$SPINQUANT_MODEL_DIR"
 
 ![Stage S5-B2 四项全量 Zero-shot 评测](outputs/figures/stage_s5_1b_zeroshot.png)
 
+### 6. Stage S5-C/D：`LLaMA-3.2-3B` 双模型扩展验证（单卡 RTX 4090 D 24 GB）
+
+针对 `LLaMA-3.2-3B`（28 层，`hidden=3072 = 12×256`，`intermediate=8192`，`head_dim=128`，双分片权重），在完成结构化 `Hadamard-3072` 三层一致性验证（`||H^T H - I||_F = 3.31e-13`，官方 `random_hadamard_matrix(3072)` `RelErr = 1.80e-08`，前向/反传 `≤ 1.38e-07`）与 Gate C1–C3 预检（FP32 前向 `CosSim=1.0`，`RelErr=1.79e-06`，FP32 PPL `10.261372` vs `10.261397`）后，完成双框架 100 步训练与五组 W4A4KV4 WikiText-2 Test PPL 对照：
+
+- **Stage S5-C（3B 100 步 `W16A4KV4` 旋转训练对齐）**：
+  - 100 步 Loss 曲线 **Pearson `r = 0.99726`**（`mean |ΔLoss| = 0.00656`），两端同步在 Step 46 触底；
+  - 前 10 步 → 后 10 步均值：Jittor `2.2446 → 2.1475 (-4.33%)` vs PyTorch 参考 `2.2469 → 2.1499 (-4.32%)`；
+  - 耗时与显存：Jittor `37.85 min`（`nvidia-smi` 采样峰值 `16,939 MiB`）vs PyTorch 参考 `38.73 min`（`max_memory_allocated = 12,044 MiB`）；最终 `R1/R2_max` 正交误差分别为 `2.57e-05 / 4.11e-06`（Jittor）与 `5.02e-05 / 7.69e-06`（PyTorch）。完整汇总见 `outputs/logs/stage_s5_c/c4_c5_summary.json`。
+
+- **Stage S5-D（3B 五组 W4A4KV4 WikiText-2 Test PPL，`valid_tokens = 288,511`）**：
+
+| 组别 | 模型配置（`LLaMA-3.2-3B`） | WikiText-2 PPL (↓) | Avg NLL | 量化 / 评测耗时 | 显存峰值（口径） |
+| --- | --- | --- | --- | --- | --- |
+| **D1** | **FP32 Baseline (Jittor)** | **10.2614** | 2.328386 | 0s / 71.1s | `14,767 MiB` (`nvidia-smi`) |
+| **D2** | **GPTQ（无旋转 W4A4KV4）** | **154.0028** | 5.036971 | 1,131.8s / 105.0s | `15,333 MiB` (`nvidia-smi`) |
+| **D3** | **Random SpinQuant + GPTQ** | **13.3939** | 2.594801 | 1,205.9s / 120.9s | `17,175 MiB` (`nvidia-smi`) |
+| **D4** | **Jittor SpinQuant + GPTQ** | **11.7508** | 2.463920 | 1,165.2s / 121.6s | `17,175 MiB` (`nvidia-smi`) |
+| **D5** | **PyTorch SpinQuant + GPTQ** | **11.7306** | 2.462202 | 584.0s / 99.9s | `14,708.6 MiB` (`max_alloc`) |
+
+> 3B 上学习旋转相对随机旋转进一步降低 **`12.27%`** PPL（`13.3939 → 11.7508`），Jittor 与 PyTorch 最终端到端 PPL 相对差距收窄至 **`+0.172%`**（绝对差仅 `0.0202`），距 FP32 基线仅 `+1.49` PPL。完整 JSON 见 `outputs/logs/stage_s5_d/llama32_3b/ppl/summary.json`。
+
+![Stage S5-D LLaMA-3.2-3B W4A4KV4 PPL 对比](outputs/figures/stage_s5_3b_ppl_comparison.png)
+
 ---
 
 ## 局限性与工程说明
