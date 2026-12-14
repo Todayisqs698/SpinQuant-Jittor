@@ -70,7 +70,7 @@ def _fwht_butterfly(x: jt.Var, scale: float, k: int = 1, transpose: bool = False
         raise ValueError(f"不支持的核维度 k={k}")
 
     if scale != 1.0:
-        y = y * scale
+        y = y * jt.array(scale, dtype=y.dtype)
     return y.reshape(orig_shape)
 
 
