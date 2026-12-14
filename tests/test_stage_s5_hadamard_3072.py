@@ -59,7 +59,8 @@ def main() -> None:
     elem_max_abs = float(np.max(np.abs(pt_q_np - jt_q)))
     elem_rel = float(np.linalg.norm(pt_q_np - jt_q) / np.linalg.norm(pt_q_np))
     print(f"[Layer 2] random_hadamard_matrix(3072) MaxAbs={elem_max_abs:.3e}, RelErr={elem_rel:.3e}", flush=True)
-    assert elem_rel < 1e-12, f"Official elementwise alignment failed: {elem_rel}"
+    # 官方 utils/hadamard_utils.py 中 torch.tensor(n).sqrt() 为 FP32 精度（~1.8e-8），故 RelErr 界设为 1e-6
+    assert elem_rel < 1e-6, f"Official elementwise alignment failed: {elem_rel}"
 
     # Layer 3: 结构化 matmul_hadU 前向与反向梯度一致性（不显式构造 3072×3072）
     rng = np.random.default_rng(123)
