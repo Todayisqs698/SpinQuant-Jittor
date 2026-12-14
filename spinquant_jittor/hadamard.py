@@ -59,8 +59,13 @@ def _fwht_butterfly(x: jt.Var, scale: float, k: int = 1, transpose: bool = False
 
     if k == 12:
         hk_np = _HADAMARD_12.T if transpose else _HADAMARD_12
-        hk = jt.array(hk_np, dtype=y.dtype).unsqueeze(0)
-        y = jt.matmul(hk, y)
+        hk = jt.array(hk_np, dtype=y.dtype)
+        if str(y.dtype) == "float64":
+            # 规避 sm_89 上 cublas FP64 GEMM 限制：对 12 维核做精确逐行累加
+            y = jt.stack([jt.sum(hk[r].reshape(1, 12, 1) * y, dim=1) for r in range(12)], dim=1)
+        else:
+            y_2d = y.transpose(1, 0, 2).reshape(12, batch * cur_trail)
+            y = jt.matmul(hk, y_2d).reshape(12, batch, cur_trail).transpose(1, 0, 2)
     elif k != 1:
         raise ValueError(f"不支持的核维度 k={k}")
 
