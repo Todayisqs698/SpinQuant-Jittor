@@ -19,3 +19,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Scope Notice:
+This MIT License applies solely to the original code authored in this repository.
+It does not supersede or cover third-party upstream repositories, reference
+implementations (including Meta's facebookresearch/SpinQuant under CC BY-NC 4.0),
+pretrained model weights (Llama 3.2 Community License), or datasets (WikiText-2
+under CC BY-SA 3.0). See THIRD_PARTY_NOTICES.md for full attribution and license
+boundaries.

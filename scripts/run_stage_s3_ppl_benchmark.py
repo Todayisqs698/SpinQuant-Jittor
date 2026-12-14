@@ -5,6 +5,8 @@ import importlib.machinery
 import json
 import math
 import os
+import re
+import subprocess
 import sys
 import time
 import types
@@ -91,6 +93,28 @@ def _quant_act_jt(x: jt.Var, q: ActQuantizer) -> jt.Var:
     return out
 
 
+def query_nvidia_smi_vram_mib() -> Optional[float]:
+    """通过 nvidia-smi 查询当前 GPU 显存占用（MiB），不可用时返回 None。"""
+    try:
+        out = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+            text=True,
+        ).strip()
+        return float(out.splitlines()[0].strip())
+    except Exception:
+        return None
+
+
+def _update_peak_vram(current_peak: Optional[float]) -> Optional[float]:
+    """采样当前显存并更新峰值记录。"""
+    val = query_nvidia_smi_vram_mib()
+    if val is None:
+        return current_peak
+    if current_peak is None:
+        return round(val, 1)
+    return round(max(current_peak, val), 1)
+
+
 def eval_w4a4kv4_ppl_jittor(
     model: LlamaForCausalLM,
     token_ids: np.ndarray,
@@ -112,6 +136,7 @@ def eval_w4a4kv4_ppl_jittor(
     total_nll = 0.0
     total_tokens = 0
     num_chunks = 0
+    peak_vram_mib: Optional[float] = None
     t0 = time.perf_counter()
 
     with jt.no_grad():
@@ -172,7 +197,10 @@ def eval_w4a4kv4_ppl_jittor(
             total_nll += chunk_nll
             total_tokens += cur_len - 1
             num_chunks += 1
+            if num_chunks == 1 or num_chunks % 50 == 0:
+                peak_vram_mib = _update_peak_vram(peak_vram_mib)
 
+    peak_vram_mib = _update_peak_vram(peak_vram_mib)
     elapsed = time.perf_counter() - t0
     avg_nll = total_nll / float(total_tokens)
     ppl = float(math.exp(avg_nll))
@@ -182,6 +210,7 @@ def eval_w4a4kv4_ppl_jittor(
         "valid_tokens": int(total_tokens),
         "num_chunks": int(num_chunks),
         "eval_sec": round(elapsed, 2),
+        "eval_peak_vram_mib": peak_vram_mib,
     }
 
 
@@ -196,10 +225,12 @@ def run_jittor_variant(
     """构建指定配置的纯 Jittor 模型、完成权重量化并评测完整 WikiText-2 test PPL。"""
     print(f"\n==================== {name} ====================", flush=True)
     t_start = time.perf_counter()
+    peak_vram_mib: Optional[float] = None
     cfg = LlamaConfig.from_pretrained(str(MODEL_DIR))
     model = LlamaForCausalLM(cfg)
     load_llama_weights_into_model(model, str(MODEL_DIR))
     model.eval()
+    peak_vram_mib = _update_peak_vram(peak_vram_mib)
 
     if rotation_ckpt is not None:
         fuse_layer_norms(model, do_center_embeddings=True)
@@ -232,6 +263,7 @@ def run_jittor_variant(
     else:
         raise ValueError(f"Unknown quant_method: {quant_method}")
     quant_sec = time.perf_counter() - t_q0
+    peak_vram_mib = _update_peak_vram(peak_vram_mib)
 
     ppl_res = eval_w4a4kv4_ppl_jittor(
         model,
@@ -241,6 +273,9 @@ def run_jittor_variant(
         seq_len=512,
         stride=512,
     )
+    eval_peak = ppl_res.pop("eval_peak_vram_mib", None)
+    if eval_peak is not None:
+        peak_vram_mib = eval_peak if peak_vram_mib is None else round(max(peak_vram_mib, float(eval_peak)), 1)
     total_sec = time.perf_counter() - t_start
     rec = {
         "name": name,
@@ -251,8 +286,9 @@ def run_jittor_variant(
         "enable_had": enable_had,
         "quant_sec": round(quant_sec, 2),
         "total_sec": round(total_sec, 2),
-        "peak_memory_mib": None,
-        "exit_code": 0,
+        "peak_memory_mib": peak_vram_mib,
+        "peak_memory_source": "nvidia-smi" if peak_vram_mib is not None else None,
+        "status": "completed",
         **ppl_res,
     }
     print(
@@ -474,7 +510,8 @@ def run_pytorch_spinquant_gptq(
         "eval_sec": round(eval_sec, 2),
         "total_sec": round(time.perf_counter() - t_start, 2),
         "peak_memory_mib": peak_mem_mib,
-        "exit_code": 0,
+        "peak_memory_source": "torch.cuda.max_memory_allocated",
+        "status": "completed",
         "avg_nll": round(avg_nll, 6),
         "ppl": round(ppl, 6),
         "valid_tokens": int(total_tokens),
@@ -490,10 +527,24 @@ def run_pytorch_spinquant_gptq(
     return rec
 
 
-def _load_manifest() -> Dict[str, object]:
-    """读取仓库锁定的实验资产 SHA256 清单。"""
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _require_sha256_field(value: object, field_name: str) -> str:
+    """校验 manifest 中的 SHA256 字段必须为完整 64 位小写十六进制字符串。"""
+    if not isinstance(value, str) or not _SHA256_RE.match(value):
+        raise ValueError(f"data_manifest.json 缺少有效的 64 位 SHA256 字段: {field_name} (got={value!r})")
+    return value
+
+
+def _load_manifest(required: bool = True) -> Dict[str, object]:
+    """读取仓库锁定的实验资产 SHA256 清单（默认 fail-closed，缺失即报错）。"""
     manifest_path = PROJECT_ROOT / "outputs" / "logs" / "data_manifest.json"
     if not manifest_path.exists():
+        if required:
+            raise FileNotFoundError(
+                f"缺少资产锁定清单 {manifest_path}。如需跳过校验，请显式指定 --skip-hash-check。"
+            )
         return {}
     return json.loads(manifest_path.read_text(encoding="utf-8"))
 
@@ -503,7 +554,7 @@ def main() -> None:
     global MODEL_DIR
     parser = argparse.ArgumentParser(description="Stage S3-C: Full WikiText-2 Test Split W4A4KV4 PPL Benchmark")
     parser.add_argument("--model-dir", type=str, default=str(MODEL_DIR), help="LLaMA-3.2-1B 本地权重目录")
-    parser.add_argument("--skip-hash-check", action="store_true", help="跳过模型与数据集的完整 SHA256 强制校验")
+    parser.add_argument("--skip-hash-check", action="store_true", help="显式跳过模型与数据集的完整 SHA256 强制校验")
     parser.add_argument("--strict-ckpt-hash", action="store_true", help="结果复现模式：严格比对 3 份旋转矩阵的锁定 SHA256")
     args = parser.parse_args()
     MODEL_DIR = Path(args.model_dir)
@@ -512,7 +563,8 @@ def main() -> None:
     print("Stage S3-C: Full WikiText-2 Test Split PPL Benchmark (Unified 512/512 Protocol)", flush=True)
     print("=" * 78, flush=True)
 
-    manifest = _load_manifest()
+    need_manifest = (not args.skip_hash_check) or args.strict_ckpt_hash
+    manifest = _load_manifest(required=need_manifest)
     model_weights_path = MODEL_DIR / "model.safetensors"
     model_sha = compute_file_sha256(model_weights_path) if model_weights_path.exists() else None
     test_sha = compute_file_sha256(TEST_TOKENS_PATH)
@@ -523,16 +575,26 @@ def main() -> None:
     print(f"[TEST_DATA] tokens={len(token_ids)}, sha256={test_sha}", flush=True)
     print(f"[CALIB_DATA] shape={calib_blocks.shape}, sha256={calib_sha}", flush=True)
 
-    if not args.skip_hash_check and manifest:
-        exp_model = manifest.get("model", {}).get("sha256")
-        exp_test = manifest.get("datasets", {}).get("wikitext2_test_full", {}).get("sha256")
-        exp_calib = manifest.get("datasets", {}).get("wikitext2_gptq_calib_128x2048", {}).get("sha256")
-        if exp_model and model_sha:
-            assert model_sha == exp_model, f"模型权重 SHA256 不一致: got={model_sha}, expected={exp_model}"
-        if exp_test:
-            assert test_sha == exp_test, f"测试集 SHA256 不一致: got={test_sha}, expected={exp_test}"
-        if exp_calib:
-            assert calib_sha == exp_calib, f"校准集 SHA256 不一致: got={calib_sha}, expected={exp_calib}"
+    if args.skip_hash_check:
+        print("[WARN] --skip-hash-check enabled: skipping model/dataset SHA256 verification.", flush=True)
+    else:
+        exp_model = _require_sha256_field(manifest.get("model", {}).get("sha256"), "model.sha256")
+        exp_test = _require_sha256_field(
+            manifest.get("datasets", {}).get("wikitext2_test_full", {}).get("sha256"),
+            "datasets.wikitext2_test_full.sha256",
+        )
+        exp_calib = _require_sha256_field(
+            manifest.get("datasets", {}).get("wikitext2_gptq_calib_128x2048", {}).get("sha256"),
+            "datasets.wikitext2_gptq_calib_128x2048.sha256",
+        )
+        if model_sha is None:
+            raise FileNotFoundError(f"未找到模型权重文件 {model_weights_path}，无法完成 SHA256 校验。")
+        if model_sha != exp_model:
+            raise ValueError(f"模型权重 SHA256 不一致: got={model_sha}, expected={exp_model}")
+        if test_sha != exp_test:
+            raise ValueError(f"测试集 SHA256 不一致: got={test_sha}, expected={exp_test}")
+        if calib_sha != exp_calib:
+            raise ValueError(f"校准集 SHA256 不一致: got={calib_sha}, expected={exp_calib}")
 
     ckpt_init = CKPT_DIR / "stage_s2_init_spinq_had_R.npz"
     ckpt_jt = CKPT_DIR / "stage_s2_jittor_spinq_had_R.npz"
@@ -543,12 +605,15 @@ def main() -> None:
         "pytorch_ref_learned_100steps": compute_file_sha256(ckpt_pt),
     }
     print(f"[CKPT_SHA256] {json.dumps(ckpt_shas)}", flush=True)
-    if args.strict_ckpt_hash and manifest:
+    if args.strict_ckpt_hash:
         exp_ckpts = manifest.get("rotation_checkpoints", {})
         for k, actual_sha in ckpt_shas.items():
-            exp_sha = exp_ckpts.get(k, {}).get("sha256")
-            if exp_sha:
-                assert actual_sha == exp_sha, f"旋转矩阵 {k} SHA256 不一致: got={actual_sha}, expected={exp_sha}"
+            exp_sha = _require_sha256_field(
+                exp_ckpts.get(k, {}).get("sha256"),
+                f"rotation_checkpoints.{k}.sha256",
+            )
+            if actual_sha != exp_sha:
+                raise ValueError(f"旋转矩阵 {k} SHA256 不一致: got={actual_sha}, expected={exp_sha}")
 
     results: List[Dict[str, object]] = [
         {
@@ -564,7 +629,8 @@ def main() -> None:
             "valid_tokens": 288511,
             "num_chunks": 565,
             "peak_memory_mib": None,
-            "exit_code": 0,
+            "peak_memory_source": None,
+            "status": "locked_reference",
         }
     ]
 
@@ -614,7 +680,7 @@ def main() -> None:
         },
         "gptq_config": {"w_bits": 4, "w_sym": True, "w_clip_mse": True, "blocksize": 128, "percdamp": 0.01, "actorder": False, "nsamples": 128, "seqlen": 2048},
         "act_kv_config": {"a_bits": 4, "a_asym": True, "k_bits": 4, "k_asym": True, "v_bits": 4, "v_asym": True, "kv_groupsize": 64},
-        "exit_code": 0,
+        "status": "completed",
         "results": results,
     }
     out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -153,13 +153,13 @@ python scripts/run_stage_s3_ppl_benchmark.py --model-dir "$SPINQUANT_MODEL_DIR"
 1. **伪量化模拟边界**：当前 W4A4KV4 评测基于伪量化算子模拟，未集成真实 INT4 TensorCore GEMM 硬件加速核函数。
 2. **性能差距**：纯 Jittor 100 步旋转训练耗时与 PyTorch 参考实现接近（`15.06 min` vs `16.35 min`），但 16 层 GPTQ 离线校准耗时（`507.9s`）约为 PyTorch 参考（`229.4s`）的 `2.21` 倍，后续可通过 GPU Cholesky 算子与算子融合进一步优化。
 3. **底层适配**：Jittor 1.3.11 在 `sm_89` 上 `cublasGemmEx` 不支持 FP64 矩阵乘，动态旋转矩阵乘采用 GPU FP32 计算（Norm 融合与去均值保持 FP64）。
-4. **历史日志记录边界**：已归档的 `outputs/logs/stage_s3c_ppl_benchmark.json` 完整记录了六组 PPL、NLL 与耗时，但实验当时未采集每组峰值显存（后续已在新版评测脚本中补齐显存与资产哈希落盘字段，未对历史实验结果做任何事后修改）。
+4. **历史日志记录边界**：已归档的 `outputs/logs/stage_s3c_ppl_benchmark.json` 完整记录了六组 PPL、NLL 与耗时，但历史实验当时未采集每组峰值显存（新版评测脚本已补齐 Jittor 组 `nvidia-smi` 显存采样、PyTorch 组 `torch.cuda.max_memory_allocated` 采样、组内 `status` 字段及 fail-closed 资产哈希校验，未对历史实验 JSON 做任何事后修改）。
 
 ---
 
 ## 参考与许可
 
-- **本项目许可**：采用 [MIT License](LICENSE) 开源；其中独立 PyTorch 参考对照脚本引用了 Meta 官方 SpinQuant 仓库模块，请同时遵循原仓库许可协议。
+- **本项目许可与第三方边界**：本仓库原创代码采用 [MIT License](LICENSE) 开源；该许可**不覆盖**上游受限组件（Meta 官方 `facebookresearch/SpinQuant` 锁定 commit 的原始许可为 **CC BY-NC 4.0**，Llama-3.2-1B 受 **Llama 3.2 Community License** 约束，WikiText-2 受 **CC BY-SA 3.0** 约束）。完整来源、许可边界与受影响文件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - **SpinQuant 论文**：Zechun Liu et al., *SpinQuant: LLM Quantization with Learned Rotations*, **ICLR 2025**. ([ICLR 2025 论文链接](https://proceedings.iclr.cc/paper_files/paper/2025/hash/e5b1c0d4866f72393c522c8a00eed4eb-Abstract-Conference.html))
-- **Meta 官方实现**：[facebookresearch/SpinQuant @ 8f47aa3f](https://github.com/facebookresearch/SpinQuant/tree/8f47aa3f00e8662caf1a484153920a07e5281c3a)（遵循原仓库许可协议）
+- **Meta 官方实现**：[facebookresearch/SpinQuant @ 8f47aa3f](https://github.com/facebookresearch/SpinQuant/tree/8f47aa3f00e8662caf1a484153920a07e5281c3a)（**CC BY-NC 4.0**）
 - **Jittor 框架**：[Jittor/jittor](https://github.com/Jittor/jittor)
