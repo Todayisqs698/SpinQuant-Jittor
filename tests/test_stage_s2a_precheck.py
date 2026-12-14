@@ -1,6 +1,7 @@
 """Stage S2-A 预检测试：统一模型等价性、梯度检查点精确性、BF16/FP32 混合精度与 seq_len=2048 显存/耗时基线。"""
 
 import ast
+import os
 import sys
 import time
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-MODEL_DIR = Path("/root/autodl-tmp/models/Llama-3.2-1B")
+MODEL_DIR = Path(os.environ.get("SPINQUANT_MODEL_DIR", "/root/autodl-tmp/models/Llama-3.2-1B"))
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 

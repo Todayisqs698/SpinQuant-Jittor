@@ -1,0 +1,66 @@
+name: Static Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  static-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile all Python files
+        run: |
+          python -m compileall -q spinquant_jittor scripts tests
+
+      - name: Verify zero PyTorch imports in pure Jittor main path
+        run: |
+          python - <<'EOF'
+          import ast
+          from pathlib import Path
+
+          targets = sorted(Path("spinquant_jittor").rglob("*.py")) + [
+              Path("scripts/run_stage_s2_train_jittor.py")
+          ]
+          leaks = []
+          for p in targets:
+              tree = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.Import):
+                      for alias in node.names:
+                          if alias.name == "torch" or alias.name.startswith("torch."):
+                              leaks.append(f"{p}:{node.lineno}: import {alias.name}")
+                  elif isinstance(node, ast.ImportFrom):
+                      mod = node.module or ""
+                      if mod == "torch" or mod.startswith("torch."):
+                          leaks.append(f"{p}:{node.lineno}: from {mod}")
+          print(f"AST zero-torch audit: checked={len(targets)}, leaks={len(leaks)}")
+          assert not leaks, f"Found forbidden torch imports: {leaks}"
+          EOF
+
+      - name: Validate JSON logs and SHA256 manifest
+        run: |
+          python - <<'EOF'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("outputs/logs/data_manifest.json").read_text(encoding="utf-8"))
+          assert len(manifest["model"]["sha256"]) == 64
+          for k, v in manifest["datasets"].items():
+              assert len(v["sha256"]) == 64, f"Invalid sha256 for dataset {k}"
+          for k, v in manifest["rotation_checkpoints"].items():
+              assert len(v["sha256"]) == 64, f"Invalid sha256 for ckpt {k}"
+
+          bench = json.loads(Path("outputs/logs/stage_s3c_ppl_benchmark.json").read_text(encoding="utf-8"))
+          assert len(bench["results"]) == 6, f"Expected 6 benchmark rows, got {len(bench['results'])}"
+          print("JSON & manifest validation passed.")
+          EOF

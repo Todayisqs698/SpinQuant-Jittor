@@ -1,6 +1,7 @@
 """Stage S1-C 验收测试：W16A4KV4 STE 量化器与官方 utils/quant_utils.py 逐项对齐及边界测试。"""
 
 import ast
+import os
 import sys
 import types
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OFFICIAL_ROOT = Path("/root/autodl-tmp/official_SpinQuant")
+OFFICIAL_ROOT = Path(os.environ.get("SPINQUANT_OFFICIAL_ROOT", "/root/autodl-tmp/official_SpinQuant"))
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 if str(OFFICIAL_ROOT) not in sys.path:

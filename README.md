@@ -2,7 +2,7 @@
 
 使用 **Jittor（计图）** 框架复现 **SpinQuant**（*SpinQuant: LLM Quantization with Learned Rotations*, ICLR 2025），以 **LLaMA-3.2-1B** 为目标模型，并对照 Meta 官方 SpinQuant 算法与优化流程实现独立的 PyTorch 参考路径，用于跨框架数值、训练趋势与端到端量化评测验证。
 
-- **纯 Jittor 主路径**：核心包 `spinquant_jittor/`（18 个文件）与主训练脚本 `scripts/run_stage_s2_train_jittor.py` 经 AST 检查确认零 `torch` 导入（`checked=19, leaks=[]`）；PyTorch 仅用于独立参考对照，不是 Jittor 主路径的运行依赖。
+- **纯 Jittor 主路径**：核心包 `spinquant_jittor/`（18 个文件）与主训练脚本 `scripts/run_stage_s2_train_jittor.py` 经 AST 检查确认零 `torch` 导入（`checked=19, leaks=[]`）；其中 `cayley_sgd.py` 的随机 QR 退缩在 CPU 侧调用 `numpy.linalg.qr`，跨框架对齐测试（`S0 / S1 / S2-A / S3`）与六组联合评测脚本则显式引入 PyTorch 与官方参考代码用于对照。
 - **三层次对齐口径**：数值对齐（S0 FP32 前向与 S1 算子）、训练对齐（S2 100 步 Loss 趋势相关性 `r=0.9186`，非逐点一致）、端到端对齐（S3 测试 PPL：Jittor `17.9918` vs PyTorch 参考 `17.5028`，相对差距约 `2.79%`）。
 - **实验边界**：当前 W4A4KV4 结果均为量化算法与伪量化推理模拟评测，未在真实 INT4 专用硬件上验证吞吐量或推理加速；结果用于同模型（LLaMA-3.2-1B）、同测试集（WikiText-2）下的不同方法对比，不与原论文 7B/8B 模型及零样本推理表格做直接数值比较。
 
@@ -30,13 +30,17 @@ SpinQuant-Jittor/
 实测环境：AutoDL 云服务器，**RTX 4090 D (24 GB)** / 16 核 Xeon / 80 GB RAM / Ubuntu / CUDA 12.1 / Python 3.12。
 
 ```bash
-# 1. 仅运行纯 Jittor 主路径
+# 1. 仅运行纯 Jittor 主训练路径与绘图
 pip install -r requirements-jittor.txt
 
-# 2. 如需运行独立 PyTorch 参考对照（含 CUDA 12.1 wheel 源）
+# 2. 如需运行跨框架对齐测试（S0 / S1 / S2-A / S3）与 PyTorch 参考对照
 pip install -r requirements-reference.txt
+git clone https://github.com/facebookresearch/SpinQuant /path/to/official_SpinQuant
+git -C /path/to/official_SpinQuant checkout 8f47aa3f00e8662caf1a484153920a07e5281c3a
 
-# 3. 运行前环境变量（避免 Conda 下 Jittor 报 GLIBCXX_3.4.30 缺失）
+# 3. 路径与环境变量配置（所有脚本均支持通过环境变量覆盖默认路径）
+export SPINQUANT_MODEL_DIR=/path/to/Llama-3.2-1B
+export SPINQUANT_OFFICIAL_ROOT=/path/to/official_SpinQuant
 export LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libstdc++.so.6
 export HF_ENDPOINT=https://hf-mirror.com
 ```
@@ -64,37 +68,38 @@ export HF_ENDPOINT=https://hf-mirror.com
 
 ## 运行命令
 
-### 1. 基础准入与算子对齐（Stage S0 / S1 / S2-A）
+### 1. 纯 Jittor 主路径（仅需 `requirements-jittor.txt`）
+配置：`W16A4KV4`、BF16 冻结基座 + 17 个 FP32 可训练旋转矩阵（$R_1$ + 16 层 $R_2$）、显式逐层梯度检查点、`micro_batch=1, grad_accum=8`、`lr=1.5` cosine 衰减、`SGDG (momentum=0)`。
+
 ```bash
-python scripts/run_stage_s0_admission.py
+# 纯 Jittor 100 步旋转优化（自动构造训练集缓存并导出 stage_s2_init_spinq_had_R.npz）
+python scripts/run_stage_s2_train_jittor.py --model-dir "$SPINQUANT_MODEL_DIR" \
+  --max-steps 100 --grad-accum 8 --lr 1.5 --seed 42 --tag spinq_had
+
+# 基于已归档日志重新绘制对比图
+python scripts/plot_stage_s2_curves.py
+python scripts/plot_stage_s3_ppl.py
+```
+
+### 2. 跨框架对齐验证与完整六组评测（需 `requirements-reference.txt` + `official_SpinQuant`）
+```bash
+# S0 准入、S1 四大算子对齐与 S2-A 检查点预检
+python scripts/run_stage_s0_admission.py --model-dir "$SPINQUANT_MODEL_DIR" --official-repo "$SPINQUANT_OFFICIAL_ROOT"
 python tests/test_stage_s1a_fwht.py
 python tests/test_stage_s1b_rotation_equiv.py
 python tests/test_stage_s1c_quant.py
 python tests/test_stage_s1d_sgdg.py
 python tests/test_stage_s2a_precheck.py
-```
-
-### 2. 100 步旋转优化训练（Stage S2）
-配置：`W16A4KV4`、BF16 冻结基座 + 17 个 FP32 可训练旋转矩阵（$R_1$ + 16 层 $R_2$）、显式逐层梯度检查点、`micro_batch=1, grad_accum=8`、`lr=1.5` cosine 衰减、`SGDG (momentum=0)`。
-
-```bash
-# 纯 Jittor 主训练（同时导出 stage_s2_init_spinq_had_R.npz）
-python scripts/run_stage_s2_train_jittor.py --max-steps 100 --grad-accum 8 --lr 1.5 --seed 42 --tag spinq_had
 
 # PyTorch 参考实现 100 步对照（加载同一初始旋转矩阵与同一分块序列）
-python scripts/run_stage_s2_train_pytorch_ref.py --max-steps 100 --grad-accum 8 --lr 1.5 --seed 42 --tag spinq_had \
+python scripts/run_stage_s2_train_pytorch_ref.py --model-dir "$SPINQUANT_MODEL_DIR" \
+  --max-steps 100 --grad-accum 8 --lr 1.5 --seed 42 --tag spinq_had \
   --init-ckpt outputs/checkpoints/stage_s2_init_spinq_had_R.npz
-```
 
-### 3. GPTQ 对齐与全量六组 PPL 评测（Stage S3）
-```bash
+# S3 GPTQ 对齐、满秩诊断与六组全量 PPL 评测（结果复现模式可附加 --strict-ckpt-hash）
 python tests/test_stage_s3ab_align.py
 python tests/test_stage_s3b3_full_calib_downproj.py
-python scripts/run_stage_s3_ppl_benchmark.py
-
-# 重新绘制对比图
-python scripts/plot_stage_s2_curves.py
-python scripts/plot_stage_s3_ppl.py
+python scripts/run_stage_s3_ppl_benchmark.py --model-dir "$SPINQUANT_MODEL_DIR"
 ```
 
 ---
@@ -148,11 +153,13 @@ python scripts/plot_stage_s3_ppl.py
 1. **伪量化模拟边界**：当前 W4A4KV4 评测基于伪量化算子模拟，未集成真实 INT4 TensorCore GEMM 硬件加速核函数。
 2. **性能差距**：纯 Jittor 100 步旋转训练耗时与 PyTorch 参考实现接近（`15.06 min` vs `16.35 min`），但 16 层 GPTQ 离线校准耗时（`507.9s`）约为 PyTorch 参考（`229.4s`）的 `2.21` 倍，后续可通过 GPU Cholesky 算子与算子融合进一步优化。
 3. **底层适配**：Jittor 1.3.11 在 `sm_89` 上 `cublasGemmEx` 不支持 FP64 矩阵乘，动态旋转矩阵乘采用 GPU FP32 计算（Norm 融合与去均值保持 FP64）。
+4. **历史日志记录边界**：已归档的 `outputs/logs/stage_s3c_ppl_benchmark.json` 完整记录了六组 PPL、NLL 与耗时，但实验当时未采集每组峰值显存（后续已在新版评测脚本中补齐显存与资产哈希落盘字段，未对历史实验结果做任何事后修改）。
 
 ---
 
 ## 参考与许可
 
+- **本项目许可**：采用 [MIT License](LICENSE) 开源；其中独立 PyTorch 参考对照脚本引用了 Meta 官方 SpinQuant 仓库模块，请同时遵循原仓库许可协议。
 - **SpinQuant 论文**：Zechun Liu et al., *SpinQuant: LLM Quantization with Learned Rotations*, **ICLR 2025**. ([ICLR 2025 论文链接](https://proceedings.iclr.cc/paper_files/paper/2025/hash/e5b1c0d4866f72393c522c8a00eed4eb-Abstract-Conference.html))
 - **Meta 官方实现**：[facebookresearch/SpinQuant @ 8f47aa3f](https://github.com/facebookresearch/SpinQuant/tree/8f47aa3f00e8662caf1a484153920a07e5281c3a)（遵循原仓库许可协议）
 - **Jittor 框架**：[Jittor/jittor](https://github.com/Jittor/jittor)

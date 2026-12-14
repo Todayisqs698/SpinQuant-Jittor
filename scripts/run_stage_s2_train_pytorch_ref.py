@@ -4,6 +4,7 @@ import argparse
 import importlib.machinery
 import json
 import math
+import os
 import random
 import sys
 import time
@@ -19,7 +20,7 @@ from torch.utils.checkpoint import checkpoint
 from transformers import AutoModelForCausalLM
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OFFICIAL_ROOT = Path("/root/autodl-tmp/official_SpinQuant")
+OFFICIAL_ROOT = Path(os.environ.get("SPINQUANT_OFFICIAL_ROOT", "/root/autodl-tmp/official_SpinQuant"))
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 if str(OFFICIAL_ROOT) not in sys.path:
@@ -135,7 +136,7 @@ def cosine_lr(step_idx: int, max_steps: int, base_lr: float) -> float:
 def main() -> None:
     """运行官方 PyTorch SGDG + W16A4KV4 100 步旋转优化对照并保存完整日志与权重。"""
     parser = argparse.ArgumentParser(description="Official PyTorch Reference SpinQuant Rotation Training")
-    parser.add_argument("--model-dir", type=str, default="/root/autodl-tmp/models/Llama-3.2-1B")
+    parser.add_argument("--model-dir", type=str, default=os.environ.get("SPINQUANT_MODEL_DIR", "/root/autodl-tmp/models/Llama-3.2-1B"))
     parser.add_argument(
         "--train-blocks-path",
         type=str,

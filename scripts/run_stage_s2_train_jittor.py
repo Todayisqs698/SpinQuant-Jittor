@@ -4,6 +4,7 @@ import argparse
 import ast
 import json
 import math
+import os
 import random
 import subprocess
 import sys
@@ -83,7 +84,7 @@ def save_rotations_npz(path: Path, model: SpinQuantLlamaForCausalLM) -> str:
 def main() -> None:
     """执行纯 Jittor 100 optimizer steps（grad_accum=8, cosine LR, W16A4KV4）旋转优化并记录完整日志。"""
     parser = argparse.ArgumentParser(description="Pure Jittor SpinQuant Rotation Optimization")
-    parser.add_argument("--model-dir", type=str, default="/root/autodl-tmp/models/Llama-3.2-1B")
+    parser.add_argument("--model-dir", type=str, default=os.environ.get("SPINQUANT_MODEL_DIR", "/root/autodl-tmp/models/Llama-3.2-1B"))
     parser.add_argument(
         "--train-blocks-path",
         type=str,

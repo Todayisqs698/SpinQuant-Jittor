@@ -159,8 +159,8 @@ def eval_ppl_pytorch_fp32(pt_model, token_ids: np.ndarray, seq_len: int, stride:
 def main():
     """执行 Stage S0 全部准入检查并输出真实日志、清单与对齐报告。"""
     parser = argparse.ArgumentParser(description="Stage S0: LLaMA-3.2-1B 纯 Jittor 准入与全精度 PPL 对齐")
-    parser.add_argument("--model-dir", default="/root/autodl-tmp/models/Llama-3.2-1B")
-    parser.add_argument("--official-repo", default="/root/autodl-tmp/official_SpinQuant")
+    parser.add_argument("--model-dir", default=os.environ.get("SPINQUANT_MODEL_DIR", "/root/autodl-tmp/models/Llama-3.2-1B"))
+    parser.add_argument("--official-repo", default=os.environ.get("SPINQUANT_OFFICIAL_ROOT", "/root/autodl-tmp/official_SpinQuant"))
     parser.add_argument("--test-cache", default="data/wikitext2_test_full_llama32_ids.npy")
     parser.add_argument("--seq-len", type=int, default=512)
     parser.add_argument("--stride", type=int, default=512)

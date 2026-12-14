@@ -3,6 +3,7 @@
 import ast
 import importlib.machinery
 import json
+import os
 import sys
 import types
 from pathlib import Path
@@ -10,8 +11,8 @@ from pathlib import Path
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OFFICIAL_ROOT = Path("/root/autodl-tmp/official_SpinQuant")
-MODEL_DIR = Path("/root/autodl-tmp/models/Llama-3.2-1B")
+OFFICIAL_ROOT = Path(os.environ.get("SPINQUANT_OFFICIAL_ROOT", "/root/autodl-tmp/official_SpinQuant"))
+MODEL_DIR = Path(os.environ.get("SPINQUANT_MODEL_DIR", "/root/autodl-tmp/models/Llama-3.2-1B"))
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 if str(OFFICIAL_ROOT) not in sys.path:

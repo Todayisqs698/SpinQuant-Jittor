@@ -1,8 +1,10 @@
 """Stage S3-C 主评测脚本：在 Stage S0 锁定 WikiText-2 完整测试集（512/512）上完成六组 W4A4KV4 对照评测。"""
 
+import argparse
 import importlib.machinery
 import json
 import math
+import os
 import sys
 import time
 import types
@@ -12,8 +14,8 @@ from typing import Dict, List, Optional
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OFFICIAL_ROOT = Path("/root/autodl-tmp/official_SpinQuant")
-MODEL_DIR = Path("/root/autodl-tmp/models/Llama-3.2-1B")
+OFFICIAL_ROOT = Path(os.environ.get("SPINQUANT_OFFICIAL_ROOT", "/root/autodl-tmp/official_SpinQuant"))
+MODEL_DIR = Path(os.environ.get("SPINQUANT_MODEL_DIR", "/root/autodl-tmp/models/Llama-3.2-1B"))
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 if str(OFFICIAL_ROOT) not in sys.path:
@@ -245,9 +247,12 @@ def run_jittor_variant(
         "framework": "jittor",
         "quant_method": quant_method,
         "rotation_ckpt": str(rotation_ckpt.name) if rotation_ckpt else None,
+        "rotation_checkpoint_sha256": compute_file_sha256(rotation_ckpt) if rotation_ckpt else None,
         "enable_had": enable_had,
         "quant_sec": round(quant_sec, 2),
         "total_sec": round(total_sec, 2),
+        "peak_memory_mib": None,
+        "exit_code": 0,
         **ppl_res,
     }
     print(
@@ -286,6 +291,7 @@ def run_pytorch_spinquant_gptq(
     name = "PyTorch SpinQuant + GPTQ (W4A4KV4)"
     print(f"\n==================== {name} ====================", flush=True)
     device = torch.device("cuda")
+    torch.cuda.reset_peak_memory_stats(device)
     t_start = time.perf_counter()
 
     model = AutoModelForCausalLM.from_pretrained(str(MODEL_DIR), torch_dtype=torch.float32)
@@ -456,15 +462,19 @@ def run_pytorch_spinquant_gptq(
     eval_sec = time.perf_counter() - t_e0
     avg_nll = total_nll / float(total_tokens)
     ppl = float(math.exp(avg_nll))
+    peak_mem_mib = round(torch.cuda.max_memory_allocated(device) / (1024.0 * 1024.0), 1)
     rec = {
         "name": name,
         "framework": "pytorch_official_ref",
         "quant_method": "gptq",
         "rotation_ckpt": str(rotation_ckpt.name),
+        "rotation_checkpoint_sha256": compute_file_sha256(rotation_ckpt),
         "enable_had": True,
         "quant_sec": round(quant_sec, 2),
         "eval_sec": round(eval_sec, 2),
         "total_sec": round(time.perf_counter() - t_start, 2),
+        "peak_memory_mib": peak_mem_mib,
+        "exit_code": 0,
         "avg_nll": round(avg_nll, 6),
         "ppl": round(ppl, 6),
         "valid_tokens": int(total_tokens),
@@ -480,19 +490,65 @@ def run_pytorch_spinquant_gptq(
     return rec
 
 
+def _load_manifest() -> Dict[str, object]:
+    """读取仓库锁定的实验资产 SHA256 清单。"""
+    manifest_path = PROJECT_ROOT / "outputs" / "logs" / "data_manifest.json"
+    if not manifest_path.exists():
+        return {}
+    return json.loads(manifest_path.read_text(encoding="utf-8"))
+
+
 def main() -> None:
     """按统一 512/512 协议运行完整 6 组 WikiText-2 Test PPL 对照表并落盘 JSON 报告。"""
+    global MODEL_DIR
+    parser = argparse.ArgumentParser(description="Stage S3-C: Full WikiText-2 Test Split W4A4KV4 PPL Benchmark")
+    parser.add_argument("--model-dir", type=str, default=str(MODEL_DIR), help="LLaMA-3.2-1B 本地权重目录")
+    parser.add_argument("--skip-hash-check", action="store_true", help="跳过模型与数据集的完整 SHA256 强制校验")
+    parser.add_argument("--strict-ckpt-hash", action="store_true", help="结果复现模式：严格比对 3 份旋转矩阵的锁定 SHA256")
+    args = parser.parse_args()
+    MODEL_DIR = Path(args.model_dir)
+
     print("=" * 78, flush=True)
     print("Stage S3-C: Full WikiText-2 Test Split PPL Benchmark (Unified 512/512 Protocol)", flush=True)
     print("=" * 78, flush=True)
 
+    manifest = _load_manifest()
+    model_weights_path = MODEL_DIR / "model.safetensors"
+    model_sha = compute_file_sha256(model_weights_path) if model_weights_path.exists() else None
     test_sha = compute_file_sha256(TEST_TOKENS_PATH)
     calib_sha = compute_file_sha256(CALIB_BLOCKS_PATH)
     token_ids = np.load(TEST_TOKENS_PATH)
     calib_blocks = np.load(CALIB_BLOCKS_PATH)
+    print(f"[MODEL_DATA] path={MODEL_DIR}, sha256={model_sha}", flush=True)
     print(f"[TEST_DATA] tokens={len(token_ids)}, sha256={test_sha}", flush=True)
     print(f"[CALIB_DATA] shape={calib_blocks.shape}, sha256={calib_sha}", flush=True)
-    assert test_sha.startswith("8db52ad394c9e7b7"), f"测试集 SHA256 与 Stage S0 不一致: {test_sha}"
+
+    if not args.skip_hash_check and manifest:
+        exp_model = manifest.get("model", {}).get("sha256")
+        exp_test = manifest.get("datasets", {}).get("wikitext2_test_full", {}).get("sha256")
+        exp_calib = manifest.get("datasets", {}).get("wikitext2_gptq_calib_128x2048", {}).get("sha256")
+        if exp_model and model_sha:
+            assert model_sha == exp_model, f"模型权重 SHA256 不一致: got={model_sha}, expected={exp_model}"
+        if exp_test:
+            assert test_sha == exp_test, f"测试集 SHA256 不一致: got={test_sha}, expected={exp_test}"
+        if exp_calib:
+            assert calib_sha == exp_calib, f"校准集 SHA256 不一致: got={calib_sha}, expected={exp_calib}"
+
+    ckpt_init = CKPT_DIR / "stage_s2_init_spinq_had_R.npz"
+    ckpt_jt = CKPT_DIR / "stage_s2_jittor_spinq_had_R.npz"
+    ckpt_pt = CKPT_DIR / "stage_s2_pytorch_ref_spinq_had_R.npz"
+    ckpt_shas = {
+        "init_random_hadamard": compute_file_sha256(ckpt_init),
+        "jittor_learned_100steps": compute_file_sha256(ckpt_jt),
+        "pytorch_ref_learned_100steps": compute_file_sha256(ckpt_pt),
+    }
+    print(f"[CKPT_SHA256] {json.dumps(ckpt_shas)}", flush=True)
+    if args.strict_ckpt_hash and manifest:
+        exp_ckpts = manifest.get("rotation_checkpoints", {})
+        for k, actual_sha in ckpt_shas.items():
+            exp_sha = exp_ckpts.get(k, {}).get("sha256")
+            if exp_sha:
+                assert actual_sha == exp_sha, f"旋转矩阵 {k} SHA256 不一致: got={actual_sha}, expected={exp_sha}"
 
     results: List[Dict[str, object]] = [
         {
@@ -500,12 +556,15 @@ def main() -> None:
             "framework": "jittor / pytorch",
             "quant_method": "none",
             "rotation_ckpt": None,
+            "rotation_checkpoint_sha256": None,
             "enable_had": False,
             "ppl": 12.959758,
             "pytorch_ref_ppl": 12.959851,
             "avg_nll": 2.561849,
             "valid_tokens": 288511,
             "num_chunks": 565,
+            "peak_memory_mib": None,
+            "exit_code": 0,
         }
     ]
 
@@ -521,7 +580,7 @@ def main() -> None:
             token_ids,
             calib_blocks,
             quant_method="gptq",
-            rotation_ckpt=CKPT_DIR / "stage_s2_init_spinq_had_R.npz",
+            rotation_ckpt=ckpt_init,
             enable_had=True,
         )
     )
@@ -531,7 +590,7 @@ def main() -> None:
             token_ids,
             calib_blocks,
             quant_method="gptq",
-            rotation_ckpt=CKPT_DIR / "stage_s2_jittor_spinq_had_R.npz",
+            rotation_ckpt=ckpt_jt,
             enable_had=True,
         )
     )
@@ -539,15 +598,23 @@ def main() -> None:
         run_pytorch_spinquant_gptq(
             token_ids,
             calib_blocks,
-            rotation_ckpt=CKPT_DIR / "stage_s2_pytorch_ref_spinq_had_R.npz",
+            rotation_ckpt=ckpt_pt,
         )
     )
 
     out_json = PROJECT_ROOT / "outputs" / "logs" / "stage_s3c_ppl_benchmark.json"
     payload = {
-        "protocol": {"seq_len": 512, "stride": 512, "test_sha256": test_sha, "calib_sha256": calib_sha},
+        "protocol": {
+            "seq_len": 512,
+            "stride": 512,
+            "model_sha256": model_sha,
+            "test_sha256": test_sha,
+            "calib_sha256": calib_sha,
+            "rotation_checkpoints_sha256": ckpt_shas,
+        },
         "gptq_config": {"w_bits": 4, "w_sym": True, "w_clip_mse": True, "blocksize": 128, "percdamp": 0.01, "actorder": False, "nsamples": 128, "seqlen": 2048},
         "act_kv_config": {"a_bits": 4, "a_asym": True, "k_bits": 4, "k_asym": True, "v_bits": 4, "v_asym": True, "kv_groupsize": 64},
+        "exit_code": 0,
         "results": results,
     }
     out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
