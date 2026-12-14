@@ -1,0 +1,115 @@
+{
+  "experiment_id": "s5b1_zeroshot_align",
+  "result_state": "measured",
+  "status": "completed",
+  "lm_eval_version": "0.4.8",
+  "num_stratified_docs": 64,
+  "num_stratified_requests": 192,
+  "token_count_match_rate": 1.0,
+  "fp32_alignment": {
+    "pt_vs_jt_b1_max_abs_diff": 0.0044708251953125,
+    "pt_vs_jt_b1_mean_abs_diff": 0.0003326895336310069,
+    "pt_vs_jt_b16_max_abs_diff": 0.000278472900390625,
+    "pt_vs_jt_b16_mean_abs_diff": 3.7363419930140175e-05,
+    "padding_jt_b1_vs_b16_max_abs_diff": 0.00439453125,
+    "overall_pred_match_rate": 1.0,
+    "per_task": {
+      "arc_easy": {
+        "num_docs": 16,
+        "pred_match_rate": 1.0,
+        "metrics": {
+          "acc": {
+            "pt": 0.5625,
+            "jt": 0.5625,
+            "exact_match": true
+          },
+          "acc_norm": {
+            "pt": 0.5625,
+            "jt": 0.5625,
+            "exact_match": true
+          }
+        }
+      },
+      "arc_challenge": {
+        "num_docs": 16,
+        "pred_match_rate": 1.0,
+        "metrics": {
+          "acc": {
+            "pt": 0.1875,
+            "jt": 0.1875,
+            "exact_match": true
+          },
+          "acc_norm": {
+            "pt": 0.3125,
+            "jt": 0.3125,
+            "exact_match": true
+          }
+        }
+      },
+      "piqa": {
+        "num_docs": 16,
+        "pred_match_rate": 1.0,
+        "metrics": {
+          "acc": {
+            "pt": 0.8125,
+            "jt": 0.8125,
+            "exact_match": true
+          },
+          "acc_norm": {
+            "pt": 0.75,
+            "jt": 0.75,
+            "exact_match": true
+          }
+        }
+      },
+      "winogrande": {
+        "num_docs": 16,
+        "pred_match_rate": 1.0,
+        "metrics": {
+          "acc": {
+            "pt": 0.6875,
+            "jt": 0.6875,
+            "exact_match": true
+          }
+        }
+      }
+    }
+  },
+  "throughput_measured": {
+    "fp32_jt_b1": {
+      "num_requests": 192,
+      "batch_size": 1,
+      "elapsed_sec": 29.274,
+      "req_per_sec": 6.56,
+      "peak_memory_mib": 6521.0,
+      "peak_memory_source": "nvidia-smi"
+    },
+    "fp32_jt_b16": {
+      "num_requests": 192,
+      "batch_size": 16,
+      "elapsed_sec": 4.513,
+      "req_per_sec": 42.54,
+      "peak_memory_mib": 9557.0,
+      "peak_memory_source": "nvidia-smi"
+    },
+    "w4a4kv4_jt_b16": {
+      "num_requests": 192,
+      "batch_size": 16,
+      "elapsed_sec": 2.7,
+      "req_per_sec": 71.12,
+      "peak_memory_mib": 10915.0,
+      "peak_memory_source": "nvidia-smi"
+    },
+    "pt_fp32_b1_sec": 2.141,
+    "pt_fp32_peak_alloc_mib": 5990.5
+  },
+  "s5b2_full_4tasks_time_estimate": {
+    "result_state": "estimated",
+    "total_full_requests": 20398,
+    "est_single_fp32_run_min": 7.99,
+    "est_single_w4a4kv4_run_min": 4.78,
+    "est_5groups_total_min": 27.11
+  },
+  "started_at_utc": "2026-12-14T12:53:49Z",
+  "finished_at_utc": "2026-12-14T12:55:32Z"
+}
