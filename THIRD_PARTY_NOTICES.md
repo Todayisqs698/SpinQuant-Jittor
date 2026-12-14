@@ -14,6 +14,8 @@
   1. **运行时直接导入官方模块的文件**（执行以下脚本或测试需额外克隆上游仓库，且受 CC BY-NC 4.0 约束）：
      - `scripts/run_stage_s2_train_pytorch_ref.py`
      - `scripts/run_stage_s3_ppl_benchmark.py`
+     - `scripts/run_stage_s5b1_zeroshot_align.py`
+     - `scripts/run_stage_s5b2_1b_zeroshot.py`
      - `tests/test_stage_s1a_fwht.py`
      - `tests/test_stage_s1b_rotation_equiv.py`
      - `tests/test_stage_s1c_quant.py`
@@ -22,7 +24,7 @@
      - `tests/diagnose_s3b_downproj.py`
      - `tests/test_stage_s3b3_full_calib_downproj.py`
   2. **算法对照说明**：
-     - `spinquant_jittor/` 目录下全部 18 个 Python 模块为独立编写的纯 Jittor 实现（零 PyTorch 依赖，不包含上游源码复制），但其数学流程与算法超参数遵循 SpinQuant 论文与上述官方参考实现的公开设计（如 Norm 融合、R1–R4 旋转位置、Cayley SGDG 固定点迭代与随机 QR 退缩、GPTQ 权重量化）。
+     - `spinquant_jittor/` 目录下全部 19 个 Python 模块为独立编写的纯 Jittor 实现（零 PyTorch 依赖，不包含上游源码复制），但其数学流程与算法超参数遵循 SpinQuant 论文与上述官方参考实现的公开设计（如 Norm 融合、R1–R4 旋转位置、Cayley SGDG 固定点迭代与随机 QR 退缩、GPTQ 权重量化）。
      - 如计划将本仓库（含衍生实现或训练产物）用于商业用途，请自行评估上游 CC BY-NC 4.0 协议及学术算法相关的使用边界。
 
 ---
@@ -47,3 +49,4 @@
 | [HuggingFace Datasets](https://github.com/huggingface/datasets) | Apache-2.0 | WikiText-2 原始文本加载 |
 | [PyTorch](https://github.com/pytorch/pytorch) | BSD-3-Clause | 仅用于跨框架参考对照与单元测试（可选） |
 | [Matplotlib](https://matplotlib.org/) | PSF-based License | 实验曲线与柱状图绘制 |
+| [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) (`0.4.8`) | MIT | Stage S5-B 常识推理任务 prompt 构造与 `acc` / `acc_norm` 指标核算 |

@@ -146,6 +146,33 @@ python scripts/run_stage_s3_ppl_benchmark.py --model-dir "$SPINQUANT_MODEL_DIR"
 2. **学习旋转带来进一步收益**：在相同 `R3/R4`、相同 `128×2048` GPTQ 校准集与统一 `512/512` 评测协议下，纯 Jittor 经 Cayley SGDG 学习得到的 `R1/R2` 将 PPL 从 `19.7905` 进一步降至 **`17.9918`**（相对改善约 **`9.09%`**）。
 3. **跨框架对齐良好但仍有数值差异**：Jittor 与 PyTorch 参考实现的最终测试 NLL 相差 `0.0276`，端到端 PPL 相对差距约 `2.79%`，距离 FP32 基线（`12.9598`）仍有 `5.03` PPL 差距。完整 JSON 见 `outputs/logs/stage_s3c_ppl_benchmark.json`。
 
+### 4. Stage S5-A：`LLaMA-3.2-1B` 核心消融矩阵（纯 Jittor，WikiText-2 Test `288,511` tokens）
+
+| 消融项 | 配置 | 旋转与 Hadamard 策略 | 权重量化 | PPL (↓) | Avg NLL | 完整记录 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **S5-A1（`2×2` 拆解）** | `W4A4KV4` | Jittor 学习 `R1/R2` + `R3/R4` | **RTN** | **30.5892** | 3.420646 | `outputs/logs/stage_s5_a/rtn/` |
+| **S5-A2（`R3/R4` 开关）** | `W4A4KV4` | 固定同一份 `R1/R2`，**关闭 `R3/R4`** | GPTQ | **216.4092** | 5.377171 | `outputs/logs/stage_s5_a/no_had_fixed/` |
+| **S5-A3a（跨位宽迁移）** | `W4A8KV8` | 复用 `W16A4KV4` 学习旋转 + `R3/R4` | GPTQ | **14.1733** | 2.651361 | `outputs/logs/stage_s5_a/multi_bit/w4a8kv8/` |
+| **S5-A3b（跨位宽迁移）** | `W4A4KV16` | 复用 `W16A4KV4` 学习旋转 + `R3/R4` | GPTQ | **16.9744** | 2.831707 | `outputs/logs/stage_s5_a/multi_bit/w4a4kv16/` |
+
+![Stage S5-A 核心消融结果](outputs/figures/stage_s5_1b_ablations.png)
+
+### 5. Stage S5-B：4 项全量 Zero-shot 常识推理评测（`lm-eval==0.4.8`，`6,653` 题 / `20,398` 请求）
+
+在 S5-B1 分层 64 题逐候选对齐（Token 数一致率 `100%`、最终预测一致率 `64/64`、官方 7 项指标 `exact_match=true`、`batch=16` 最大 log-likelihood 绝对误差 `2.785e-04`）通过后，完成 S5-B2 五组全量评测：
+
+| 模型配置 | `ARC-Easy` (`acc_norm`) | `ARC-Challenge` (`acc_norm`) | `PIQA` (`acc_norm`) | `WinoGrande` (`acc`) | **主指标宏平均** | `macro_acc` |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **FP32 基线** | `60.48%` | `36.26%` | `74.59%` | `60.69%` | **58.01%** | `58.00%` |
+| **GPTQ（无旋转 W4A4KV4）** | `30.77%` | `23.21%` | `53.75%` | `48.46%` | **39.05%** | `38.52%` |
+| **Random SpinQuant + GPTQ** | `51.18%` | `29.78%` | `66.27%` | `55.17%` | **50.60%** | `50.51%` |
+| **Jittor SpinQuant + GPTQ** | `50.59%` | **32.08%** | **68.17%** | **56.51%** | **51.84%** | `51.79%` |
+| **PyTorch SpinQuant + GPTQ** | `52.61%` | `33.36%` | `68.06%` | `55.80%` | **52.46%** | `52.50%` |
+
+> Jittor SpinQuant 相比 Random SpinQuant 宏平均净增 **`+1.24` 个百分点**；与独立 PyTorch SpinQuant 宏平均仅差 **`0.62` 个百分点**（相对差距 `1.18%`）。完整分组 JSON 见 `outputs/logs/stage_s5_b2/summary.json`。
+
+![Stage S5-B2 四项全量 Zero-shot 评测](outputs/figures/stage_s5_1b_zeroshot.png)
+
 ---
 
 ## 局限性与工程说明

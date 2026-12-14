@@ -1,0 +1,29 @@
+{
+  "stage": "S5-B2",
+  "model_dir": "/root/autodl-tmp/models/Llama-3.2-1B",
+  "model_sha256": "68a2e4be76fa709455a60272fba8e512c02d81c46e6c671cc9449e374fd6809a",
+  "calib_blocks_sha256": "55e2152ea104808332cc3f35a3dd4bd0b06fe26587af7bcd9cbeef711df916d7",
+  "rotation_checkpoints_sha256": {
+    "init_random_hadamard": "0dd214262222a5c99a73d4f4e9047f342d2858788b85dc82d7f07700c4f3cb3e",
+    "jittor_learned_100steps": "f5a03332cf3633c8263a8b352e1d6b2f5501636acd97ed57aff1c833c0da9c37",
+    "pytorch_ref_learned_100steps": "8d26fc224e48b401a6e74ec135ef342d13f80d553e9b38aec675d8a13ba717a3"
+  },
+  "lm_eval_version": "0.4.8",
+  "protocol_snapshot": "outputs/logs/stage_s5_b/protocol_snapshot.json",
+  "tasks": [
+    "arc_easy",
+    "arc_challenge",
+    "piqa",
+    "winogrande"
+  ],
+  "primary_metric_map": {
+    "arc_easy": "acc_norm",
+    "arc_challenge": "acc_norm",
+    "piqa": "acc_norm",
+    "winogrande": "acc"
+  },
+  "total_docs": 6653,
+  "total_requests": 20398,
+  "batch_size": 16,
+  "started_at_utc": "2026-12-14T13:17:11Z"
+}

@@ -1,0 +1,379 @@
+{
+  "stage": "S5-B2",
+  "updated_at_utc": "2026-12-14T13:58:07Z",
+  "lm_eval_version": "0.4.8",
+  "total_docs": 6653,
+  "total_requests": 20398,
+  "groups": {
+    "fp32": {
+      "group_id": "fp32",
+      "name": "FP32 Baseline (Jittor)",
+      "result_state": "measured",
+      "status": "completed",
+      "framework": "jittor",
+      "quant_mode": "FP32",
+      "enable_had": false,
+      "rotation_ckpt": null,
+      "rotation_ckpt_sha256": null,
+      "total_docs": 6653,
+      "total_requests": 20398,
+      "batch_size": 16,
+      "quant_sec": 0.0,
+      "eval_sec": 72.97,
+      "total_sec": 87.89,
+      "peak_memory_mib": 15693.0,
+      "peak_memory_source": "nvidia-smi",
+      "macro": {
+        "macro_primary_acc": 0.580073,
+        "macro_acc": 0.57995
+      },
+      "tasks": {
+        "arc_easy": {
+          "num_docs": 2376,
+          "num_requests": 9501,
+          "metrics": {
+            "acc": 0.654882,
+            "acc_norm": 0.604798
+          },
+          "avg_candidate_nll": 3.697832,
+          "avg_pred_nll": 2.95561,
+          "eval_sec": 33.76,
+          "req_per_sec": 281.43
+        },
+        "arc_challenge": {
+          "num_docs": 1172,
+          "num_requests": 4687,
+          "metrics": {
+            "acc": 0.31314,
+            "acc_norm": 0.362628
+          },
+          "avg_candidate_nll": 3.302386,
+          "avg_pred_nll": 2.835388,
+          "eval_sec": 18.124,
+          "req_per_sec": 258.6
+        },
+        "piqa": {
+          "num_docs": 1838,
+          "num_requests": 3676,
+          "metrics": {
+            "acc": 0.744831,
+            "acc_norm": 0.745919
+          },
+          "avg_candidate_nll": 2.770481,
+          "avg_pred_nll": 2.637346,
+          "eval_sec": 14.005,
+          "req_per_sec": 262.49
+        },
+        "winogrande": {
+          "num_docs": 1267,
+          "num_requests": 2534,
+          "metrics": {
+            "acc": 0.606946
+          },
+          "avg_candidate_nll": 3.199641,
+          "avg_pred_nll": 3.093268,
+          "eval_sec": 7.086,
+          "req_per_sec": 357.59
+        }
+      },
+      "started_at_utc": "2026-12-14T13:17:59Z",
+      "finished_at_utc": "2026-12-14T13:19:27Z"
+    },
+    "gptq_no_rotation": {
+      "group_id": "gptq_no_rotation",
+      "name": "GPTQ (W4A4KV4, No Rotation)",
+      "result_state": "measured",
+      "status": "completed",
+      "framework": "jittor",
+      "quant_mode": "W4A4KV4 (GPTQ)",
+      "enable_had": false,
+      "rotation_ckpt": null,
+      "rotation_ckpt_sha256": null,
+      "total_docs": 6653,
+      "total_requests": 20398,
+      "batch_size": 16,
+      "quant_sec": 477.54,
+      "eval_sec": 107.95,
+      "total_sec": 601.45,
+      "peak_memory_mib": 16481.0,
+      "peak_memory_source": "nvidia-smi",
+      "macro": {
+        "macro_primary_acc": 0.390473,
+        "macro_acc": 0.3852
+      },
+      "tasks": {
+        "arc_easy": {
+          "num_docs": 2376,
+          "num_requests": 9501,
+          "metrics": {
+            "acc": 0.298401,
+            "acc_norm": 0.30766
+          },
+          "avg_candidate_nll": 7.119999,
+          "avg_pred_nll": 6.689571,
+          "eval_sec": 49.402,
+          "req_per_sec": 192.32
+        },
+        "arc_challenge": {
+          "num_docs": 1172,
+          "num_requests": 4687,
+          "metrics": {
+            "acc": 0.203925,
+            "acc_norm": 0.232082
+          },
+          "avg_candidate_nll": 6.459464,
+          "avg_pred_nll": 6.019943,
+          "eval_sec": 26.431,
+          "req_per_sec": 177.33
+        },
+        "piqa": {
+          "num_docs": 1838,
+          "num_requests": 3676,
+          "metrics": {
+            "acc": 0.553863,
+            "acc_norm": 0.537541
+          },
+          "avg_candidate_nll": 6.110468,
+          "avg_pred_nll": 5.96476,
+          "eval_sec": 20.585,
+          "req_per_sec": 178.58
+        },
+        "winogrande": {
+          "num_docs": 1267,
+          "num_requests": 2534,
+          "metrics": {
+            "acc": 0.484609
+          },
+          "avg_candidate_nll": 5.640924,
+          "avg_pred_nll": 5.342845,
+          "eval_sec": 11.528,
+          "req_per_sec": 219.82
+        }
+      },
+      "started_at_utc": "2026-12-14T13:19:28Z",
+      "finished_at_utc": "2026-12-14T13:29:29Z"
+    },
+    "random_spinq_gptq": {
+      "group_id": "random_spinq_gptq",
+      "name": "Random SpinQuant + GPTQ (W4A4KV4)",
+      "result_state": "measured",
+      "status": "completed",
+      "framework": "jittor",
+      "quant_mode": "W4A4KV4 (GPTQ)",
+      "enable_had": true,
+      "rotation_ckpt": "stage_s2_init_spinq_had_R.npz",
+      "rotation_ckpt_sha256": "0dd214262222a5c99a73d4f4e9047f342d2858788b85dc82d7f07700c4f3cb3e",
+      "total_docs": 6653,
+      "total_requests": 20398,
+      "batch_size": 16,
+      "quant_sec": 509.42,
+      "eval_sec": 142.79,
+      "total_sec": 668.09,
+      "peak_memory_mib": 16721.0,
+      "peak_memory_source": "nvidia-smi",
+      "macro": {
+        "macro_primary_acc": 0.505985,
+        "macro_acc": 0.505112
+      },
+      "tasks": {
+        "arc_easy": {
+          "num_docs": 2376,
+          "num_requests": 9501,
+          "metrics": {
+            "acc": 0.54335,
+            "acc_norm": 0.511785
+          },
+          "avg_candidate_nll": 4.106212,
+          "avg_pred_nll": 3.461119,
+          "eval_sec": 64.937,
+          "req_per_sec": 146.31
+        },
+        "arc_challenge": {
+          "num_docs": 1172,
+          "num_requests": 4687,
+          "metrics": {
+            "acc": 0.261092,
+            "acc_norm": 0.297782
+          },
+          "avg_candidate_nll": 3.647864,
+          "avg_pred_nll": 3.176199,
+          "eval_sec": 35.876,
+          "req_per_sec": 130.65
+        },
+        "piqa": {
+          "num_docs": 1838,
+          "num_requests": 3676,
+          "metrics": {
+            "acc": 0.664309,
+            "acc_norm": 0.662677
+          },
+          "avg_candidate_nll": 3.141547,
+          "avg_pred_nll": 3.017063,
+          "eval_sec": 27.344,
+          "req_per_sec": 134.44
+        },
+        "winogrande": {
+          "num_docs": 1267,
+          "num_requests": 2534,
+          "metrics": {
+            "acc": 0.551697
+          },
+          "avg_candidate_nll": 3.445693,
+          "avg_pred_nll": 3.306557,
+          "eval_sec": 14.635,
+          "req_per_sec": 173.15
+        }
+      },
+      "started_at_utc": "2026-12-14T13:29:29Z",
+      "finished_at_utc": "2026-12-14T13:40:38Z"
+    },
+    "jittor_spinq_gptq": {
+      "group_id": "jittor_spinq_gptq",
+      "name": "Jittor SpinQuant + GPTQ (W4A4KV4)",
+      "result_state": "measured",
+      "status": "completed",
+      "framework": "jittor",
+      "quant_mode": "W4A4KV4 (GPTQ)",
+      "enable_had": true,
+      "rotation_ckpt": "stage_s2_jittor_spinq_had_R.npz",
+      "rotation_ckpt_sha256": "f5a03332cf3633c8263a8b352e1d6b2f5501636acd97ed57aff1c833c0da9c37",
+      "total_docs": 6653,
+      "total_requests": 20398,
+      "batch_size": 16,
+      "quant_sec": 503.06,
+      "eval_sec": 144.77,
+      "total_sec": 663.34,
+      "peak_memory_mib": 16721.0,
+      "peak_memory_source": "nvidia-smi",
+      "macro": {
+        "macro_primary_acc": 0.518386,
+        "macro_acc": 0.517887
+      },
+      "tasks": {
+        "arc_easy": {
+          "num_docs": 2376,
+          "num_requests": 9501,
+          "metrics": {
+            "acc": 0.548822,
+            "acc_norm": 0.505892
+          },
+          "avg_candidate_nll": 4.164053,
+          "avg_pred_nll": 3.462751,
+          "eval_sec": 65.945,
+          "req_per_sec": 144.07
+        },
+        "arc_challenge": {
+          "num_docs": 1172,
+          "num_requests": 4687,
+          "metrics": {
+            "acc": 0.282423,
+            "acc_norm": 0.320819
+          },
+          "avg_candidate_nll": 3.66117,
+          "avg_pred_nll": 3.163882,
+          "eval_sec": 35.679,
+          "req_per_sec": 131.37
+        },
+        "piqa": {
+          "num_docs": 1838,
+          "num_requests": 3676,
+          "metrics": {
+            "acc": 0.67519,
+            "acc_norm": 0.681719
+          },
+          "avg_candidate_nll": 3.122238,
+          "avg_pred_nll": 2.985456,
+          "eval_sec": 27.831,
+          "req_per_sec": 132.08
+        },
+        "winogrande": {
+          "num_docs": 1267,
+          "num_requests": 2534,
+          "metrics": {
+            "acc": 0.565114
+          },
+          "avg_candidate_nll": 3.350673,
+          "avg_pred_nll": 3.208689,
+          "eval_sec": 15.312,
+          "req_per_sec": 165.49
+        }
+      },
+      "started_at_utc": "2026-12-14T13:40:38Z",
+      "finished_at_utc": "2026-12-14T13:51:41Z"
+    },
+    "pytorch_spinq_gptq": {
+      "group_id": "pytorch_spinq_gptq",
+      "name": "PyTorch SpinQuant + GPTQ (W4A4KV4)",
+      "result_state": "measured",
+      "status": "completed",
+      "framework": "pytorch_official_ref",
+      "quant_mode": "W4A4KV4 (GPTQ)",
+      "enable_had": true,
+      "rotation_ckpt": "stage_s2_pytorch_ref_spinq_had_R.npz",
+      "rotation_ckpt_sha256": "8d26fc224e48b401a6e74ec135ef342d13f80d553e9b38aec675d8a13ba717a3",
+      "total_docs": 6653,
+      "total_requests": 20398,
+      "batch_size": 16,
+      "quant_sec": 246.63,
+      "eval_sec": 116.94,
+      "total_sec": 385.35,
+      "peak_memory_mib": 19300.8,
+      "peak_memory_source": "torch.cuda.max_memory_allocated",
+      "macro": {
+        "macro_primary_acc": 0.524589,
+        "macro_acc": 0.524964
+      },
+      "tasks": {
+        "arc_easy": {
+          "num_docs": 2376,
+          "num_requests": 9501,
+          "metrics": {
+            "acc": 0.567761,
+            "acc_norm": 0.526094
+          },
+          "avg_candidate_nll": 4.045719,
+          "avg_pred_nll": 3.400655,
+          "eval_sec": 52.748,
+          "req_per_sec": 180.12
+        },
+        "arc_challenge": {
+          "num_docs": 1172,
+          "num_requests": 4687,
+          "metrics": {
+            "acc": 0.285836,
+            "acc_norm": 0.333618
+          },
+          "avg_candidate_nll": 3.568715,
+          "avg_pred_nll": 3.102687,
+          "eval_sec": 28.812,
+          "req_per_sec": 162.68
+        },
+        "piqa": {
+          "num_docs": 1838,
+          "num_requests": 3676,
+          "metrics": {
+            "acc": 0.688248,
+            "acc_norm": 0.680631
+          },
+          "avg_candidate_nll": 3.107593,
+          "avg_pred_nll": 2.978216,
+          "eval_sec": 22.85,
+          "req_per_sec": 160.88
+        },
+        "winogrande": {
+          "num_docs": 1267,
+          "num_requests": 2534,
+          "metrics": {
+            "acc": 0.558011
+          },
+          "avg_candidate_nll": 3.397487,
+          "avg_pred_nll": 3.253192,
+          "eval_sec": 12.532,
+          "req_per_sec": 202.2
+        }
+      },
+      "started_at_utc": "2026-12-14T13:51:41Z",
+      "finished_at_utc": "2026-12-14T13:58:06Z"
+    }
+  }
+}
