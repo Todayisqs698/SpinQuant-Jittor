@@ -44,14 +44,17 @@ def _fwht_butterfly(x: jt.Var, scale: float, k: int = 1, transpose: bool = False
     """对最后一维执行纯 Jittor 结构化 FWHT（对齐官方 matmul_hadU，支持 K=1 或 K=12）。"""
     orig_shape = tuple(x.shape)
     n = orig_shape[-1]
-    y = x.reshape(-1, n, 1)
+    batch = int(np.prod(orig_shape[:-1])) if len(orig_shape) > 1 else 1
+    y = x.reshape(batch, n, 1)
     cur_n = n
+    cur_trail = 1
     while cur_n > k:
         half = cur_n // 2
-        y = y.reshape(-1, half, 2, y.shape[2])
+        y = y.reshape(batch, half, 2, cur_trail)
         a = y[:, :, 0, :]
         b = y[:, :, 1, :]
-        y = jt.stack([a + b, a - b], dim=2).reshape(-1, half, -1)
+        cur_trail *= 2
+        y = jt.stack([a + b, a - b], dim=2).reshape(batch, half, cur_trail)
         cur_n = half
 
     if k == 12:
