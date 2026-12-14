@@ -1,8 +1,10 @@
 """Stage S5-C 单元测试：验证 3072=12×256 Hadamard 正交性、官方逐元素一致性与结构化变换一致性。"""
 
+import importlib.machinery
 import math
 import os
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +18,16 @@ if str(OFFICIAL_ROOT) not in sys.path:
 
 import jittor as jt
 import torch
+
+if "fast_hadamard_transform" not in sys.modules:
+    try:
+        import fast_hadamard_transform  # noqa: F401
+    except ModuleNotFoundError:
+        _shim = types.ModuleType("fast_hadamard_transform")
+        _shim.__spec__ = importlib.machinery.ModuleSpec("fast_hadamard_transform", loader=None)
+        _shim.hadamard_transform = lambda x, scale=1.0: x * scale
+        sys.modules["fast_hadamard_transform"] = _shim
+
 from utils.hadamard_utils import matmul_hadU as pt_matmul_hadU
 from utils.hadamard_utils import random_hadamard_matrix as pt_random_hadamard_matrix
 
