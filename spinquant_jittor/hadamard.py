@@ -7,26 +7,59 @@ import jittor as jt
 import numpy as np
 
 
+_HADAMARD_12 = np.array(
+    [
+        [+1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+        [+1, +1, -1, +1, -1, -1, -1, +1, +1, +1, -1, +1],
+        [+1, +1, +1, -1, +1, -1, -1, -1, +1, +1, +1, -1],
+        [+1, -1, +1, +1, -1, +1, -1, -1, -1, +1, +1, +1],
+        [+1, +1, -1, +1, +1, -1, +1, -1, -1, -1, +1, +1],
+        [+1, +1, +1, -1, +1, +1, -1, +1, -1, -1, -1, +1],
+        [+1, +1, +1, +1, -1, +1, +1, -1, +1, -1, -1, -1],
+        [+1, -1, +1, +1, +1, -1, +1, +1, -1, +1, -1, -1],
+        [+1, -1, -1, +1, +1, +1, -1, +1, +1, -1, +1, -1],
+        [+1, -1, -1, -1, +1, +1, +1, -1, +1, +1, -1, +1],
+        [+1, +1, -1, -1, -1, +1, +1, +1, -1, +1, +1, -1],
+        [+1, -1, +1, -1, -1, -1, +1, +1, +1, -1, +1, +1],
+    ],
+    dtype=np.float64,
+)
+
+
 def is_pow2(n: int) -> bool:
     """判断正整数是否为 2 的幂次。"""
     return n > 0 and (n & (n - 1)) == 0
 
 
-def _fwht_butterfly(x: jt.Var, scale: float) -> jt.Var:
-    """对最后一维执行纯 Jittor 迭代蝶形 FWHT 计算。"""
+def _get_had_k(n: int) -> int:
+    """返回与官方 SpinQuant hadamard_utils.get_hadK 一致的基础核维度 K。"""
+    if is_pow2(n):
+        return 1
+    if n % 12 == 0 and is_pow2(n // 12):
+        return 12
+    raise ValueError(f"当前 FWHT 仅支持 2^m 或 12*2^m 维度，收到 n={n}")
+
+
+def _fwht_butterfly(x: jt.Var, scale: float, k: int = 1, transpose: bool = False) -> jt.Var:
+    """对最后一维执行纯 Jittor 结构化 FWHT（对齐官方 matmul_hadU，支持 K=1 或 K=12）。"""
     orig_shape = tuple(x.shape)
     n = orig_shape[-1]
-    if not is_pow2(n):
-        raise ValueError(f"当前纯蝶形 FWHT 仅支持 2 的幂次维度，收到 n={n}")
-
-    y = x.reshape(-1, n)
-    h = 1
-    while h < n:
-        y = y.reshape(-1, n // (2 * h), 2, h)
+    y = x.reshape(-1, n, 1)
+    cur_n = n
+    while cur_n > k:
+        half = cur_n // 2
+        y = y.reshape(-1, half, 2, y.shape[2])
         a = y[:, :, 0, :]
         b = y[:, :, 1, :]
-        y = jt.stack([a + b, a - b], dim=2).reshape(-1, n)
-        h *= 2
+        y = jt.stack([a + b, a - b], dim=2).reshape(-1, half, -1)
+        cur_n = half
+
+    if k == 12:
+        hk_np = _HADAMARD_12.T if transpose else _HADAMARD_12
+        hk = jt.array(hk_np, dtype=y.dtype).unsqueeze(0)
+        y = jt.matmul(hk, y)
+    elif k != 1:
+        raise ValueError(f"不支持的核维度 k={k}")
 
     if scale != 1.0:
         y = y * scale
@@ -34,23 +67,26 @@ def _fwht_butterfly(x: jt.Var, scale: float) -> jt.Var:
 
 
 class _FWHTFunction(jt.Function):
-    """封装对称正交 FWHT 的自定义前向与反向传播，避免保存蝶形中间激活。"""
+    """封装正交 FWHT 的自定义前向与反向传播，支持非对称 K=12 核的精确转置反传。"""
 
-    def execute(self, x: jt.Var, scale: float) -> jt.Var:
-        """执行归一化 FWHT 前向计算并记录缩放系数。"""
+    def execute(self, x: jt.Var, scale: float, k: int, transpose: bool) -> jt.Var:
+        """执行归一化结构化 FWHT 前向计算并记录核参数。"""
         self.scale = float(scale)
-        return _fwht_butterfly(x, self.scale)
+        self.k = int(k)
+        self.transpose = bool(transpose)
+        return _fwht_butterfly(x, self.scale, k=self.k, transpose=self.transpose)
 
     def grad(self, grad_output: jt.Var):
-        """利用 Hadamard 矩阵对称性直接通过 FWHT 计算输入梯度。"""
-        return _fwht_butterfly(grad_output, self.scale), None
+        """利用正交矩阵转置关系计算精确输入梯度。"""
+        return _fwht_butterfly(grad_output, self.scale, k=self.k, transpose=not self.transpose), None, None, None
 
 
-def matmul_hadU(x: jt.Var, scale: Optional[float] = None) -> jt.Var:
-    """对输入张量最后一维施加归一化正交 Hadamard 变换 x @ H_n。"""
+def matmul_hadU(x: jt.Var, scale: Optional[float] = None, transpose: bool = False) -> jt.Var:
+    """对输入张量最后一维施加归一化正交 Hadamard 变换（对齐官方 matmul_hadU）。"""
     n = int(x.shape[-1])
+    k = _get_had_k(n)
     eff_scale = (1.0 / math.sqrt(n)) if scale is None else float(scale)
-    return _FWHTFunction.apply(x, eff_scale)
+    return _FWHTFunction.apply(x, eff_scale, k, transpose)
 
 
 def hadamard_matrix(n: int, dtype: str = "float32") -> jt.Var:

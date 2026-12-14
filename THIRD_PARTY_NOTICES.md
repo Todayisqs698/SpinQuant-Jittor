@@ -23,6 +23,7 @@
      - `tests/test_stage_s3ab_align.py`
      - `tests/diagnose_s3b_downproj.py`
      - `tests/test_stage_s3b3_full_calib_downproj.py`
+     - `tests/test_stage_s5_hadamard_3072.py`
   2. **算法对照说明**：
      - `spinquant_jittor/` 目录下全部 19 个 Python 模块为独立编写的纯 Jittor 实现（零 PyTorch 依赖，不包含上游源码复制），但其数学流程与算法超参数遵循 SpinQuant 论文与上述官方参考实现的公开设计（如 Norm 融合、R1–R4 旋转位置、Cayley SGDG 固定点迭代与随机 QR 退缩、GPTQ 权重量化）。
      - 如计划将本仓库（含衍生实现或训练产物）用于商业用途，请自行评估上游 CC BY-NC 4.0 协议及学术算法相关的使用边界。
