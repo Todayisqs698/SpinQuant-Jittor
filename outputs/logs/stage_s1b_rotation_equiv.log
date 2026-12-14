@@ -1,0 +1,29 @@
+========================================================================
+Stage S1-B: Norm Fusion & Full-Model Rotation Equivalence (Llama-3.2-1B)
+Jittor=1.3.11.0, use_cuda=1, PyTorch=2.5.1+cu121
+========================================================================
+[AST_CHECK] checked_files=13, leaks=[]
+
+--- Step 1: Unfused Baseline vs Pure RMSNorm Fusion (no centering) ---
+[RMSNORM_FUSE_ONLY vs ORIG] RelErr=9.678e-07, MaxAbs=4.530e-05, CosSim=1.00000000, SQNR=120.28 dB
+
+--- Step 2: Official fuse_layer_norms (with embedding centering) PT vs JT ---
+[OFFICIAL_FUSE PT vs JT] RelErr=1.213e-06, MaxAbs=7.868e-05, CosSim=1.00000000, SQNR=118.32 dB
+[INFO: embedding_centering effect vs orig] RelErr=1.390e-02, MaxAbs=8.756e-01
+
+--- Step 3: Dynamic R1/R2 & R1/R2/R3/R4 Equivalence (Quantization OFF) ---
+[ROT_ORTHO] R1_err=1.617e-06, R2_max_err=3.016e-07 (n_layers=16, head_dim=64)
+[DYNAMIC R1+R2 vs FUSED] RelErr=1.989e-06, MaxAbs=8.655e-05, CosSim=1.00000000, SQNR=114.03 dB
+[DYNAMIC R1+R2+R3+R4 vs FUSED] RelErr=2.173e-06, MaxAbs=1.030e-04, CosSim=1.00000000, SQNR=113.26 dB
+
+--- Step 3b: Transpose Direction Tensor Alignment vs Official quant_linear.py ---
+[TENSOR_ALIGN L0.q_proj] RelErr=4.228e-07, MaxAbs=1.192e-07
+[TENSOR_ALIGN L0.v_proj] RelErr=5.926e-07, MaxAbs=6.985e-09
+[TENSOR_ALIGN L0.o_proj] RelErr=4.334e-07, MaxAbs=3.725e-08
+[TENSOR_ALIGN L0.down_proj] RelErr=8.116e-07, MaxAbs=2.235e-07
+
+--- Step 4: Offline Weight Folding (R1+R2) vs Fused & Dynamic ---
+[OFFLINE R1+R2 vs FUSED] RelErr=1.993e-06, MaxAbs=9.656e-05, CosSim=1.00000000, SQNR=114.01 dB, Top1Match=100.00%
+[OFFLINE vs DYNAMIC R1+R2] RelErr=1.275e-06, MaxAbs=5.507e-05, SQNR=117.89 dB
+
+ALL_STAGE_S1B_ROTATION_EQUIV_TESTS_PASSED

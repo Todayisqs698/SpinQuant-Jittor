@@ -1,0 +1,33 @@
+======================================================================
+Stage S3-B3: Full 128x2048 (262,144 tokens) Calibration Verification on L0.down_proj (R4)
+======================================================================
+[CALIB_STREAM] processed 32/128 blocks (65,536 tokens)
+[CALIB_STREAM] processed 64/128 blocks (131,072 tokens)
+[CALIB_STREAM] processed 96/128 blocks (196,608 tokens)
+[CALIB_STREAM] processed 128/128 blocks (262,144 tokens)
+
+--- [1] Full 8192x8192 Hessian Alignment (262,144 tokens) ---
+[FULL_H] RelErr=2.860e-07, CosSim=1.0000000000, MaxAbs=3.099e-06, SQNR=130.87 dB
+
+--- [2] Damped Hessian Conditioning & Cholesky Hinv Alignment ---
+[SPECTRUM] raw_eig(min=1.2196e-02, max=2.1738e+03, rank(>1e-6*max)=8192/8192, cond_raw=178248.66)
+[DAMPED_H] damp(PT=1.490127e-02, JT=1.490127e-02) | damped_eig(min=2.7097e-02, max=2.1738e+03, cond_damp=80225.36)
+[CHOLESKY_HINV] RelErr=2.258e-04, CosSim=0.9999999745, MaxAbs=1.999e-04, SQNR=72.93 dB
+
+--- [3] Full-Calib GPTQ Execution & Integer Divergence Profile ---
+[GPTQ_TIME] PT=1.99s, JT=13.75s | Scale_RelErr=3.758e-04 | Wq_CosSim=0.998779 (RelErr=4.941e-02)
+[INT_MATCH] Exact=98.1299% (Mismatched=313,749/16,777,216) | first_diff_col=1, col_144_mismatches=0/2048
+  cols [   0:1024]: mismatch=0.0185%, max|dq|=1, mean|dq|=0.00019
+  cols [1024:2048]: mismatch=0.1080%, max|dq|=1, mean|dq|=0.00108
+  cols [2048:3072]: mismatch=0.3470%, max|dq|=1, mean|dq|=0.00347
+  cols [3072:4096]: mismatch=0.7827%, max|dq|=1, mean|dq|=0.00783
+  cols [4096:5120]: mismatch=1.4784%, max|dq|=1, mean|dq|=0.01478
+  cols [5120:6144]: mismatch=2.4457%, max|dq|=1, mean|dq|=0.02446
+  cols [6144:7168]: mismatch=3.7953%, max|dq|=2, mean|dq|=0.03797
+  cols [7168:8192]: mismatch=5.9849%, max|dq|=2, mean|dq|=0.06012
+
+--- [4] Reconstruction Objective E & Output Alignment (Calib + Held-Out Test) ---
+[CALIB_4096tok] E_PT=0.040607, E_JT=0.040615, |dE|=8.158e-06 | PT_vs_JT Out_RelErr=1.865e-02, Out_CosSim=0.99982614, SQNR=34.59 dB
+[HELD_OUT_TEST_2048tok] E_PT=0.044525, E_JT=0.044566, |dE|=4.065e-05 | PT_vs_JT Out_RelErr=1.903e-02, Out_CosSim=0.99981901, SQNR=34.41 dB
+
+STAGE_S3B3_FULL_CALIB_VERIFICATION_DONE (elapsed=81.1s)

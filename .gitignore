@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+
+# Model and dataset assets
+data/
+models/
+outputs/checkpoints/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.npz
+
+# Temporary files
+*.tmp
+*.log.tmp
+.DS_Store
+Thumbs.db

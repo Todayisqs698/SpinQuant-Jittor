@@ -1,0 +1,25 @@
+======================================================================
+Stage S1-D: Official Stiefel SGDG Verification
+Jittor=1.3.11.0, use_cuda=1, PyTorch=2.5.1+cu121
+======================================================================
+[AST_CHECK] checked_files=15, leaks=[]
+
+--- Step 1: QR Retraction Sign-Aligned Verification ---
+[QR_RETRACTION d=64] RelErr=3.939e-07, MaxAbs=2.831e-07, SQNR=128.09 dB, ||Q^T Q - I||_F=2.929e-07
+[QR_RETRACTION d=2048] RelErr=1.664e-06, MaxAbs=1.365e-06, SQNR=115.58 dB, ||Q^T Q - I||_F=1.619e-06
+
+--- Step 2: Single-Step SGDG Alignment (dim=64 & dim=2048) ---
+[STEP1_R2 dim=64 steps=1 lr=1.5] RelErr=7.847e-07, MaxAbs=4.098e-07, SQNR=122.11 dB | OrthoErr(PT=8.785e-06, JT=1.379e-06) | RNG_seed=42, draws=[82], QR_steps=[]
+[STEP1_R1 dim=2048 steps=1 lr=1.5] RelErr=1.274e-07, MaxAbs=3.725e-08, SQNR=137.90 dB | OrthoErr(PT=3.289e-06, JT=1.106e-05) | RNG_seed=42, draws=[82], QR_steps=[]
+
+--- Step 3: Five-Step SGDG Alignment & Step-Norm Clipping ---
+[STEP5_R2_NORMAL dim=64 steps=5 lr=1.5] RelErr=1.797e-06, MaxAbs=9.760e-07, SQNR=114.91 dB | OrthoErr(PT=1.980e-05, JT=1.424e-06) | RNG_seed=42, draws=[82, 15, 4, 95, 36], QR_steps=[]
+[STEP5_R2_NORMCLIP dim=64 steps=5 lr=1.5] RelErr=1.796e-06, MaxAbs=9.555e-07, SQNR=114.92 dB | OrthoErr(PT=1.978e-05, JT=1.346e-06) | RNG_seed=42, draws=[82, 15, 4, 95, 36], QR_steps=[]
+[STEP5_R1_NORMAL dim=2048 steps=5 lr=1.5] RelErr=1.541e-07, MaxAbs=5.215e-08, SQNR=136.24 dB | OrthoErr(PT=5.581e-06, JT=1.180e-05) | RNG_seed=42, draws=[82, 15, 4, 95, 36], QR_steps=[]
+
+--- Step 4: Guaranteed QR Retraction Trigger via Fixed Python RNG Seed ---
+[QR_HIT_STEP1_R2 dim=64 steps=1 lr=1.5] RelErr=8.726e-07, MaxAbs=6.855e-07, SQNR=121.18 dB | OrthoErr(PT=9.793e-06, JT=5.027e-07) | RNG_seed=139, draws=[1], QR_steps=[1]
+[QR_HIT_STEP5_R2 dim=64 steps=5 lr=1.5] RelErr=1.781e-06, MaxAbs=8.899e-07, SQNR=114.99 dB | OrthoErr(PT=8.797e-06, JT=5.156e-06) | RNG_seed=105, draws=[76, 45, 75, 14, 1], QR_steps=[5]
+[QR_HIT_STEP1_R1 dim=2048 steps=1 lr=1.5] RelErr=6.325e-07, MaxAbs=2.207e-07, SQNR=123.98 dB | OrthoErr(PT=2.976e-05, JT=2.237e-07) | RNG_seed=139, draws=[1], QR_steps=[1]
+
+ALL_STAGE_S1D_SGDG_TESTS_PASSED

@@ -1,0 +1,38 @@
+======================================================================
+STEP 1: down_proj (2048x8192, R4) Per-Channel Scale & Hessian Diagnostics
+======================================================================
+PT Scale: min=5.822480e-03, max=6.749381e-03, mean=6.269070e-03
+JT Scale: min=5.822481e-03, max=6.749382e-03, mean=6.269070e-03
+Channels with Scale RelErr > 1e-5: 0 / 2048 (0.0000%)
+Worst channel idx=493: PT_scale=5.82248019e-03, JT_scale=5.82248066e-03, RelErr=7.9976e-08, ratio(JT/PT)=1.000000
+Input Act |x|_max across 8192 cols: min=0.0444, max=0.1055, mean=0.0619
+Hessian diag(H): PT(min=1.0470e-01, max=5.2484e-01, mean=1.8344e-01) | JT(min=1.0470e-01, max=5.2484e-01, mean=1.8344e-01) | diag_RelErr=4.601e-08
+
+======================================================================
+STEP 2: GPTQ Configuration & R4 Alignment Checklist
+======================================================================
+1. weight groupsize : PT=-1 (per-channel), JT=-1 (per-channel) -> MATCH
+2. blocksize        : PT=128, JT=128 -> MATCH
+3. percdamp         : PT=0.01, JT=0.01 -> MATCH
+4. actorder         : PT=False, JT=False -> MATCH
+5. sym / mse / grid : PT=(sym=True, mse=True, norm=2.4, grid=100, maxshrink=0.8), JT=IDENTICAL -> MATCH
+6. weight source    : Identical frozen post-R1 post-R4 w_np passed to both PT and JT -> MATCH
+7. R4 input act     : Identical frozen post-R4 down_acts passed to both PT and JT -> MATCH
+
+======================================================================
+STEP 3: Quantized Integer Weight & Column-Wise Divergence Analysis
+======================================================================
+Total weights=16,777,216 | Exact integer match=95.1402% | Mismatched=815,341
+First column with integer divergence: col_idx=144 (block=1)
+  First diff entry (row=1622, col=144): PT_int=2, JT_int=1, scale_diff_at_row=0.000e+00, init_w/s=1.4897239, dist_to_.5=1.028e-02
+Excluding 0 scale-diff channels: exact_int_match=95.1402%
+Per-1024-col band mismatch rate & |q_pt - q_jt| mean:
+  cols [   0:1024]: mismatch=0.006%, max|dq|=1, mean|dq|=0.00006
+  cols [1024:2048]: mismatch=0.042%, max|dq|=1, mean|dq|=0.00042
+  cols [2048:3072]: mismatch=0.146%, max|dq|=1, mean|dq|=0.00146
+  cols [3072:4096]: mismatch=0.371%, max|dq|=1, mean|dq|=0.00371
+  cols [4096:5120]: mismatch=0.906%, max|dq|=1, mean|dq|=0.00906
+  cols [5120:6144]: mismatch=2.175%, max|dq|=1, mean|dq|=0.02175
+  cols [6144:7168]: mismatch=6.209%, max|dq|=1, mean|dq|=0.06209
+  cols [7168:8192]: mismatch=29.023%, max|dq|=4, mean|dq|=0.30589
+Pre-compensation (RTN) exact int match: ALL=100.000000%, Same-Scale-Rows=100.000000% (mismatched=0)

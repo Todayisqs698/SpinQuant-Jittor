@@ -1,0 +1,31 @@
+================================================================================
+[Stage S0] SpinQuant-Jittor LLaMA-3.2-1B 模型准入与全精度双框架对齐报告 (2026-12-13 23:26:32)
+OfficialSpinQuant=8f47aa3f00e8 | ZeroTorchChecked=11 files (PASS)
+Arch: Layers=16, Hidden=2048, Inter=8192, Heads=32/8, head_dim=64, rope_type=llama3
+================================================================================
+
+--- 1. Safetensors 权重清单与 Untied LM Head 验证 ---
+  FileTensors=146 (BF16, HAS_LM_HEAD=False) -> ModelTensors=147 | tied_copied=['lm_head.weight <- copy(model.embed_tokens.weight)']
+  tie_word_embeddings_after_load=False | missing=[] | unexpected=[]
+
+--- 2. 逐层 Hidden States 与最终 Logits 对齐 (FP32) ---
+  [Embed     ] RelErr=0.00e+00 | CosSim=1.00000000 | MaxAbs=0.00e+00 | SQNR=256.57 dB
+  [Layer00   ] RelErr=5.11e-07 | CosSim=1.00000000 | MaxAbs=1.34e-05 | SQNR=125.83 dB
+  [Layer04   ] RelErr=5.84e-07 | CosSim=1.00000000 | MaxAbs=1.68e-04 | SQNR=124.68 dB
+  [Layer08   ] RelErr=5.81e-07 | CosSim=1.00000000 | MaxAbs=1.68e-04 | SQNR=124.71 dB
+  [Layer12   ] RelErr=6.00e-07 | CosSim=1.00000000 | MaxAbs=1.68e-04 | SQNR=124.43 dB
+  [Layer14   ] RelErr=6.17e-07 | CosSim=1.00000000 | MaxAbs=1.53e-04 | SQNR=124.19 dB
+  [Layer15+Norm] RelErr=1.92e-06 | CosSim=1.00000000 | MaxAbs=4.77e-05 | SQNR=114.34 dB
+  [Logits    ] RelErr=2.03e-06 | CosSim=1.00000000 | MaxAbs=5.94e-05 | SQNR=113.86 dB | Top1Match=100.00%
+
+--- 3. 完整独立 WikiText-2 test split 全精度 FP32 PPL 对齐 ---
+  TestFile=data/wikitext2_test_full_llama32_ids.npy (tokens=289076, sha256=8db52ad394c9e7b7...) | seq_len=512 | stride=512
+  [PyTorch FP32] valid_tokens=288511 | avg_NLL=2.561856 | PPL=12.959851 | time=25.65s | peak_VRAM=6815MiB
+  [Jittor  FP32] valid_tokens=288511 | avg_NLL=2.561849 | PPL=12.959758 | time=35.34s | peak_VRAM=7265MiB
+  [Diff        ] |Δavg_NLL|=7.23e-06 | |ΔPPL|=9.37e-05
+
+--- 4. 加载与资源消耗 ---
+  pt_load=2.79s | jt_load=11.17s | peak_RSS=8610MiB
+================================================================================
+# Model shard: model.safetensors (2471645608 bytes, 146 BF16 tensors, sha256=68a2e4be76fa709455a60272fba8e512c02d81c46e6c671cc9449e374fd6809a)
+# Official SpinQuant commit: 8f47aa3f00e8662caf1a484153920a07e5281c3a

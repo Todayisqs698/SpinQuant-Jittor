@@ -1,0 +1,111 @@
+{
+  "protocol": {
+    "seq_len": 512,
+    "stride": 512,
+    "test_sha256": "8db52ad394c9e7b73c4e43deb17e1411233a26ca758e15bbd895724784f5db81",
+    "calib_sha256": "55e2152ea104808332cc3f35a3dd4bd0b06fe26587af7bcd9cbeef711df916d7"
+  },
+  "gptq_config": {
+    "w_bits": 4,
+    "w_sym": true,
+    "w_clip_mse": true,
+    "blocksize": 128,
+    "percdamp": 0.01,
+    "actorder": false,
+    "nsamples": 128,
+    "seqlen": 2048
+  },
+  "act_kv_config": {
+    "a_bits": 4,
+    "a_asym": true,
+    "k_bits": 4,
+    "k_asym": true,
+    "v_bits": 4,
+    "v_asym": true,
+    "kv_groupsize": 64
+  },
+  "results": [
+    {
+      "name": "FP32 Baseline (Stage S0 Locked)",
+      "framework": "jittor / pytorch",
+      "quant_method": "none",
+      "rotation_ckpt": null,
+      "enable_had": false,
+      "ppl": 12.959758,
+      "pytorch_ref_ppl": 12.959851,
+      "avg_nll": 2.561849,
+      "valid_tokens": 288511,
+      "num_chunks": 565
+    },
+    {
+      "name": "RTN (W4A4KV4, No Rotation)",
+      "framework": "jittor",
+      "quant_method": "rtn",
+      "rotation_ckpt": null,
+      "enable_had": false,
+      "quant_sec": 8.01,
+      "total_sec": 71.49,
+      "avg_nll": 6.228273,
+      "ppl": 506.879112,
+      "valid_tokens": 288511,
+      "num_chunks": 565,
+      "eval_sec": 52.18
+    },
+    {
+      "name": "GPTQ (W4A4KV4, No Rotation)",
+      "framework": "jittor",
+      "quant_method": "gptq",
+      "rotation_ckpt": null,
+      "enable_had": false,
+      "quant_sec": 494.38,
+      "total_sec": 548.45,
+      "avg_nll": 5.890039,
+      "ppl": 361.419398,
+      "valid_tokens": 288511,
+      "num_chunks": 565,
+      "eval_sec": 41.95
+    },
+    {
+      "name": "Random SpinQuant + GPTQ (W4A4KV4)",
+      "framework": "jittor",
+      "quant_method": "gptq",
+      "rotation_ckpt": "stage_s2_init_spinq_had_R.npz",
+      "enable_had": true,
+      "quant_sec": 513.17,
+      "total_sec": 581.34,
+      "avg_nll": 2.985204,
+      "ppl": 19.790536,
+      "valid_tokens": 288511,
+      "num_chunks": 565,
+      "eval_sec": 55.13
+    },
+    {
+      "name": "Jittor SpinQuant + GPTQ (W4A4KV4)",
+      "framework": "jittor",
+      "quant_method": "gptq",
+      "rotation_ckpt": "stage_s2_jittor_spinq_had_R.npz",
+      "enable_had": true,
+      "quant_sec": 507.9,
+      "total_sec": 575.71,
+      "avg_nll": 2.889918,
+      "ppl": 17.991842,
+      "valid_tokens": 288511,
+      "num_chunks": 565,
+      "eval_sec": 55.2
+    },
+    {
+      "name": "PyTorch SpinQuant + GPTQ (W4A4KV4)",
+      "framework": "pytorch_official_ref",
+      "quant_method": "gptq",
+      "rotation_ckpt": "stage_s2_pytorch_ref_spinq_had_R.npz",
+      "enable_had": true,
+      "quant_sec": 229.43,
+      "eval_sec": 46.53,
+      "total_sec": 294.39,
+      "avg_nll": 2.862362,
+      "ppl": 17.502812,
+      "valid_tokens": 288511,
+      "num_chunks": 565
+    }
+  ]
+}

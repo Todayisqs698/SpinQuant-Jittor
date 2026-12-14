@@ -1,0 +1,24 @@
+======================================================================
+Stage S2-A Pre-Check: Unified SpinQuant Model, Mixed Precision & 2048 VRAM
+Jittor=1.3.11.0, use_cuda=1, PyTorch=2.5.1+cu121
+======================================================================
+[AST_CHECK] checked_files=16, leaks=[]
+
+--- Step 1: Unified Model Equivalence (FP32, Quantization OFF) ---
+[UNIFIED_EQUIV QUANT_OFF] RelErr=1.855e-06, CosSim=1.00000000, SQNR=114.64 dB
+
+--- Step 2a: Gradient Checkpointing Exactness (FP32, Quantization OFF, seq=32) ---
+[CKPT_EXACT QUANT_OFF] Loss_no_ckpt=13.644743, Loss_ckpt=13.644742, |dLoss|=9.537e-07
+[CKPT_GRADS QUANT_OFF] dR1_RelErr=4.609e-06 (SQNR=106.73 dB) | dR2_0_RelErr=6.671e-06 | dR2_15_RelErr=2.404e-06
+
+--- Step 2b: Checkpointed W16A4KV4 Sanity (FP32, seq=32) ---
+[CKPT_W16A4KV4_FP32] Loss=13.649800, ||dR1||_F=9.6255e+01, ||dR2_0||_F=1.9881e+00
+
+--- Step 3: BF16 Compute + FP32 R1/R2 Mixed-Precision & seq_len=2048 Benchmark ---
+[MIXED_PREC_CHECK] base_weights=bfloat16 (frozen), trainable_rotations=17 x float32 (R1=2048x2048 + 16x R2=64x64)
+[BF16_SANITY seq=32] Loss_BF16=13.521139 (vs FP32=13.649800), ||dR1||_F=9.5057e+01, ||dR2_0||_F=2.0815e+00
+[BENCH seq=2048 micro_batch=1] Loss=13.0310 | fwd+bwd=20.547s, sgdg=8.655s
+[VRAM MiB] before=3816.6, after_fwd_bwd=7848.6, after_opt=7848.6 / 24564.0
+[POST_STEP_ORTHO] R1_err=6.498e-06, R2_max_err=3.184e-07 | Est_100steps(accum=8)=288.39 min
+
+ALL_STAGE_S2A_PRECHECK_PASSED

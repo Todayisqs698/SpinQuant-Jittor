@@ -1,0 +1,31 @@
+======================================================================
+Stage S1-A: Pure Jittor GPU FWHT Verification
+Jittor=1.3.11.0, use_cuda=1, PyTorch=2.5.1+cu121, FHT_BACKEND=pure_pytorch_butterfly_shim
+======================================================================
+[AST_CHECK] checked_files=12, leaks=[]
+
+--- Testing dim=64 ---
+[FWD_ALIGN d=64] RelErr=0.000e+00, MaxAbs=0.000e+00, CosSim=1.00000000, SQNR=273.15 dB, pt_ms=0.70, jt_ms=0.42
+[INVERSE_NORM d=64] Roundtrip_RelErr=9.283e-08, Roundtrip_MaxAbs=4.768e-07, Norm_RelDiff=0.000e+00
+[AUTOGRAD d=64] CustomFunc_RelErr=9.788e-08, CustomFunc_SQNR=140.19 dB | NaiveAutograd_RelErr=0.000e+00
+[ORTHOGONALITY d=64] ||H^T H - I||_F=0.000e+00, vs_Sylvester_RelErr=0.000e+00
+[RANDOM_HAD d=64] ||Q^T Q - I||_F=0.000e+00
+[RANDOM_ORTHO d=64] ||R^T R - I||_F=2.993e-07
+
+--- Testing dim=2048 ---
+[FWD_ALIGN d=2048] RelErr=0.000e+00, MaxAbs=0.000e+00, CosSim=1.00000000, SQNR=288.17 dB, pt_ms=1.98, jt_ms=2.42
+[INVERSE_NORM d=2048] Roundtrip_RelErr=1.376e-07, Roundtrip_MaxAbs=7.153e-07, Norm_RelDiff=0.000e+00
+[AUTOGRAD d=2048] CustomFunc_RelErr=1.336e-07, CustomFunc_SQNR=137.48 dB | NaiveAutograd_RelErr=0.000e+00
+[ORTHOGONALITY d=2048] ||H^T H - I||_F=1.549e-06, vs_Sylvester_RelErr=0.000e+00
+[RANDOM_HAD d=2048] ||Q^T Q - I||_F=1.549e-06
+[RANDOM_ORTHO d=2048] ||R^T R - I||_F=1.618e-06
+
+--- Testing dim=8192 ---
+[FWD_ALIGN d=8192] RelErr=0.000e+00, MaxAbs=0.000e+00, CosSim=1.00000000, SQNR=291.15 dB, pt_ms=1.75, jt_ms=2.69
+[INVERSE_NORM d=8192] Roundtrip_RelErr=1.472e-07, Roundtrip_MaxAbs=7.153e-07, Norm_RelDiff=0.000e+00
+[AUTOGRAD d=8192] CustomFunc_RelErr=1.435e-07, CustomFunc_SQNR=136.87 dB | NaiveAutograd_RelErr=0.000e+00
+[WALSH_EXACT_8 d=8192] RelErr=2.108e-07, MaxAbs=2.334e-07, SQNR=133.52 dB
+[ORTHOGONALITY_SUB64 d=8192] ||H_sub H_sub^T - I_64||_F=4.794e-07
+[S2_WORKLOAD shape=(1, 2048, 8192)] fwd+bwd_ms=15.63, gpu_used_MiB=1008.6, out_norm=90.5072
+
+ALL_STAGE_S1A_FWHT_TESTS_PASSED

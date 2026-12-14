@@ -1,0 +1,60 @@
+{
+  "model": {
+    "repo_id": "LLM-Research/Llama-3.2-1B",
+    "weights_file": "model.safetensors",
+    "size_bytes": 2471645608,
+    "sha256": "68a2e4be76fa709455a60272fba8e512c02d81c46e6c671cc9449e374fd6809a",
+    "raw_tensors": 146,
+    "untied_model_tensors": 147,
+    "tie_word_embeddings": false
+  },
+  "official_reference_repo": {
+    "url": "https://github.com/facebookresearch/SpinQuant",
+    "commit": "8f47aa3f00e8662caf1a484153920a07e5281c3a"
+  },
+  "datasets": {
+    "wikitext2_train_blocks_2048": {
+      "source": "Salesforce/wikitext (wikitext-2-raw-v1, train)",
+      "file": "data/wikitext2_train_blocks_2048_llama32.npy",
+      "shape": [1188, 2048],
+      "usable_tokens": 2433024,
+      "dtype": "int32",
+      "sha256": "d87c34f3f61a62e9e637a877e0f74675148ca9627b3ecd91481d6c10ad6d0d9b"
+    },
+    "wikitext2_gptq_calib_128x2048": {
+      "source": "First 128 blocks (block_ids 0..127) of wikitext2_train_blocks_2048",
+      "file": "data/wikitext2_gptq_calib_128x2048_llama32.npy",
+      "shape": [128, 2048],
+      "usable_tokens": 262144,
+      "dtype": "int32",
+      "sha256": "55e2152ea104808332cc3f35a3dd4bd0b06fe26587af7bcd9cbeef711df916d7"
+    },
+    "wikitext2_test_full": {
+      "source": "Salesforce/wikitext (wikitext-2-raw-v1, test)",
+      "file": "data/wikitext2_test_full_llama32_ids.npy",
+      "total_tokens": 289076,
+      "eval_protocol": {
+        "seq_len": 512,
+        "stride": 512,
+        "num_chunks": 565,
+        "valid_predicted_tokens": 288511
+      },
+      "dtype": "int32",
+      "sha256": "8db52ad394c9e7b73c4e43deb17e1411233a26ca758e15bbd895724784f5db81"
+    }
+  },
+  "rotation_checkpoints": {
+    "init_random_hadamard": {
+      "file": "outputs/checkpoints/stage_s2_init_spinq_had_R.npz",
+      "sha256": "0dd214262222a5c99a73d4f4e9047f342d2858788b85dc82d7f07700c4f3cb3e"
+    },
+    "jittor_learned_100steps": {
+      "file": "outputs/checkpoints/stage_s2_jittor_spinq_had_R.npz",
+      "sha256": "f5a03332cf3633c8263a8b352e1d6b2f5501636acd97ed57aff1c833c0da9c37"
+    },
+    "pytorch_ref_learned_100steps": {
+      "file": "outputs/checkpoints/stage_s2_pytorch_ref_spinq_had_R.npz",
+      "sha256": "8d26fc224e48b401a6e74ec135ef342d13f80d553e9b38aec675d8a13ba717a3"
+    }
+  }
+}

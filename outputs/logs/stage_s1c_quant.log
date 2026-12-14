@@ -1,0 +1,34 @@
+======================================================================
+Stage S1-C: W16A4KV4 STE Quantization Verification
+Jittor=1.3.11.0, use_cuda=1, PyTorch=2.5.1+cu121
+======================================================================
+[AST_CHECK] checked_files=14, leaks=[]
+
+--- Step 1: Half-Integer (.5) Banker's Rounding Exact Match ---
+[ROUND_HALF_TO_EVEN] pt=[-4.0, -4.0, -2.0, -2.0, -0.0, 0.0, 0.0, 2.0, 2.0, 4.0, 4.0, 1.0, -1.0, 0.0, 1.0]
+[ROUND_HALF_TO_EVEN] jt=[-4.0, -4.0, -2.0, -2.0, 0.0, 0.0, 0.0, 2.0, 2.0, 4.0, 4.0, 1.0, -1.0, 0.0, 1.0] | MaxAbsDiff=0.000e+00
+
+--- Step 2: Per-Token Activation Quantization (A4, dim=2048) ---
+[A4_ASYM_PER_TOKEN_CLIP1.0] Scale_RelErr=3.762e-08 | Zero_MaxAbs=0.000e+00 | Out_RelErr=3.889e-08 (MaxAbs=9.537e-07, SQNR=148.20 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[A4_ASYM_PER_TOKEN_CLIP0.9] Scale_RelErr=3.816e-08 | Zero_MaxAbs=0.000e+00 | Out_RelErr=3.906e-08 (MaxAbs=9.537e-07, SQNR=148.17 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[A4_SYM_PER_TOKEN_CLIP1.0] Scale_RelErr=5.885e-08 | Zero_MaxAbs=0.000e+00 | Out_RelErr=6.136e-08 (MaxAbs=9.537e-07, SQNR=144.24 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[A16_PASSTHROUGH] Scale_RelErr=0.000e+00 | Zero_MaxAbs=0.000e+00 | Out_RelErr=0.000e+00 (MaxAbs=0.000e+00, SQNR=297.69 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+
+--- Step 3: KV4 Quantization Adapted to head_dim=64 ---
+[KV4_ASYM_GROUP64_CLIP1.0] Scale_RelErr=3.343e-08 | Zero_MaxAbs=0.000e+00 | Out_RelErr=3.701e-08 (MaxAbs=9.537e-07, SQNR=148.63 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[KV4_ASYM_GROUP64_CLIP0.95] Scale_RelErr=4.281e-08 | Zero_MaxAbs=0.000e+00 | Out_RelErr=4.564e-08 (MaxAbs=9.537e-07, SQNR=146.81 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[KV4_SYM_GROUP64_CLIP1.0] Scale_RelErr=6.407e-08 | Zero_MaxAbs=0.000e+00 | Out_RelErr=6.710e-08 (MaxAbs=9.537e-07, SQNR=143.47 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[KV4_HEADWISE_64 (B, 8, 16, 64)] Out_RelErr=5.118e-08 (SQNR=145.82 dB) | Grad_RelErr=0.000e+00
+
+--- Step 4: Edge Cases (All-Zero, Mixed-Zero, Constant, Exact .5 Grid, Outliers) ---
+[EDGE_ALL_ZEROS_PER_TOKEN] Scale_RelErr=0.000e+00 | Zero_MaxAbs=0.000e+00 | Out_RelErr=0.000e+00 (MaxAbs=0.000e+00, SQNR=inf dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[EDGE_ALL_ZEROS_GROUP64] Scale_RelErr=0.000e+00 | Zero_MaxAbs=0.000e+00 | Out_RelErr=0.000e+00 (MaxAbs=0.000e+00, SQNR=inf dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[EDGE_MIXED_PER_TOKEN_CLIP1.0] Scale_RelErr=0.000e+00 | Zero_MaxAbs=0.000e+00 | Out_RelErr=0.000e+00 (MaxAbs=0.000e+00, SQNR=334.39 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[EDGE_MIXED_PER_TOKEN_CLIP0.8] Scale_RelErr=7.751e-16 | Zero_MaxAbs=0.000e+00 | Out_RelErr=8.455e-16 (MaxAbs=7.276e-12, SQNR=301.46 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+[EDGE_CONST_NONZERO_GROUP64] finite=True, MaxAbsErr=0.000e+00
+[EDGE_MIXED_GROUP64_CLIP1.0] Scale_RelErr=0.000e+00 | Zero_MaxAbs=0.000e+00 | Out_RelErr=0.000e+00 (MaxAbs=0.000e+00, SQNR=334.39 dB) | Grad_RelErr=0.000e+00 | STE_Exact=0.000e+00
+
+--- Step 5: BF16 Activation Quantization & STE Verification ---
+[A4_BF16_PER_TOKEN] Out_RelErr=0.000e+00 (SQNR=280.05 dB) | Grad_RelErr=0.000e+00, out_dtype=bfloat16
+
+ALL_STAGE_S1C_QUANT_TESTS_PASSED
